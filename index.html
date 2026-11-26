@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>借位減法練習</title>
+<title>國小數學練習</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
 /* 版面：標題＋單元／頁籤 → 說明與紀錄 → 黏在上方的計時列 → 題卡格狀排列 → 結果區 */
@@ -278,6 +278,16 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
   .loglist .ld { grid-column: 1 / -1; }
 }
 
+/* 自選設定面板（九九乘法：乘法表、題數、完成秒數） */
+.config { display: grid; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.cfgfield { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cfgfield legend { padding: 0; margin-bottom: 6px; font-size: .9rem; font-weight: 700; color: var(--muted); }
+.cfgfield .chips { margin-top: 0; }
+.cfgchip { min-width: 52px; text-align: center; }
+.cfgchip:disabled { opacity: .55; cursor: not-allowed; }
+.cfgchip[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }
+.cfgall { border-style: dashed; }
+
 /* 獎勵遊戲「糖果消消樂」：全螢幕遊戲層、HUD、盤面、糖果、特殊糖果、動畫 */
 body.playing { overflow: hidden; }
 .overlay {
@@ -417,6 +427,7 @@ body.playing { overflow: hidden; }
   </header>
 
   <div id="pageTabs" class="tabs" role="tablist" aria-label="練習頁"></div>
+  <section id="config" class="config" aria-label="練習設定" hidden></section>
 
   <section class="info">
     <p id="pageDesc" class="desc"></p>
@@ -583,6 +594,12 @@ body.playing { overflow: hidden; }
       throw new Error('單元模組必須有 id、title、pages');
     }
     mod.pages.forEach(function (p) {
+      // 可自選設定的頁面（settings）：題數與獎勵由設定算出，這裡先用預設設定填好 count、rewards
+      if (p.settings) {
+        checkSettings(mod.id + ' ' + (p.id || '?'), p.settings);
+        var d0 = p.settings.resolve(defaultCfg(p));
+        p.count = d0.count; p.rewards = d0.rewards;
+      }
       if (!p.id || !p.title || !p.count || typeof p.generate !== 'function' || typeof p.validate !== 'function') {
         throw new Error(mod.id + ' 的頁面必須有 id、title、count、generate()、validate()');
       }
@@ -618,19 +635,57 @@ body.playing { overflow: hidden; }
     return -1;
   }
 
+  /* ---------- 自選設定（settings）----------
+   * page.settings = { fields: [{ key, label, type: 'multi'|'single', choices: [{v, label}], default, all? }],
+   *                   resolve(cfg) → { count, rewards, key, label, desc, maxUnique? }, samples?: [cfg…] }
+   * 介面依 fields 自動畫出選項；generate(rng, kit, cfg) 與 validate(q, cfg) 都會收到整理好的 cfg。 */
+  function checkSettings(where, st) {
+    if (!st || !Array.isArray(st.fields) || !st.fields.length || typeof st.resolve !== 'function') throw new Error(where + ' 的 settings 需要 fields 與 resolve()');
+    st.fields.forEach(function (f) {
+      if (!f.key || !f.label || (f.type !== 'multi' && f.type !== 'single') || !Array.isArray(f.choices) || !f.choices.length) throw new Error(where + ' 的 settings 欄位 ' + f.key + ' 格式不對');
+      var vals = f.choices.map(function (c) { return c.v; });
+      var ds = f.type === 'multi' ? f.default : [f.default];
+      if (!Array.isArray(ds) || !ds.length || ds.some(function (v) { return vals.indexOf(v) < 0; })) throw new Error(where + ' 的 settings 欄位 ' + f.key + ' 預設值不在選項內');
+    });
+  }
+  function defaultCfg(page) {
+    var c = {};
+    if (page.settings) page.settings.fields.forEach(function (f) { c[f.key] = f.type === 'multi' ? f.default.slice() : f.default; });
+    return c;
+  }
+  // 把任意設定（例如從 localStorage 讀回來的）整理成合法設定：不合法的欄位用預設值
+  function normalize(page, cfg) {
+    var out = defaultCfg(page);
+    if (!page.settings || !cfg || typeof cfg !== 'object') return out;
+    page.settings.fields.forEach(function (f) {
+      var vals = f.choices.map(function (c) { return c.v; }), v = cfg[f.key];
+      if (f.type === 'multi') {
+        if (Array.isArray(v)) { var keep = vals.filter(function (x) { return v.indexOf(x) >= 0; }); if (keep.length) out[f.key] = keep; }
+      } else if (vals.indexOf(v) >= 0) out[f.key] = v;
+    });
+    return out;
+  }
+  // 這份設定下的題數、獎勵、紀錄分類（key）與說明；沒有 settings 的頁面直接回傳固定值
+  function resolve(page, cfg) {
+    if (!page.settings) return { count: page.count, rewards: page.rewards, timeLimit: page.timeLimit, key: '', label: '', desc: page.desc || '', maxUnique: page.count, cfg: {} };
+    var c = normalize(page, cfg), r = page.settings.resolve(c);
+    checkRewards(page.id + ' 設定 ' + JSON.stringify(c), r.rewards);
+    return { count: r.count, rewards: r.rewards, timeLimit: r.rewards[r.rewards.length - 1].limit, key: r.key || '', label: r.label || '', desc: r.desc || page.desc || '', maxUnique: r.maxUnique || r.count, cfg: c };
+  }
+
   function finish(q) {
     var o = ops[q.op];
     return { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.a + ' ' + o.sym + ' ' + q.b, answer: o.fn(q.a, q.b) };
   }
 
-  function buildPage(mod, page, seed) {
+  function buildPage(mod, page, seed, cfg) {
     var rng = mulberry32(seed);
-    return page.generate(rng, kit).map(finish);
+    return page.generate(rng, kit, normalize(page, cfg)).map(finish);
   }
 
   g.MathCore = {
     modules: modules, ops: ops, kit: kit, register: register, buildPage: buildPage, finish: finish,
-    defaultRewards: defaultRewards, rewardFor: rewardFor
+    defaultRewards: defaultRewards, rewardFor: rewardFor, defaultCfg: defaultCfg, normalize: normalize, resolve: resolve
   };
 })(globalThis);
 
@@ -647,15 +702,16 @@ body.playing { overflow: hidden; }
 (function (g) {
   'use strict';
   var KEY = 'mathpractice:v2', MAX_LOG = 1000;
-  var data = { log: [], bank: 0, level: 1 };
+  var data = { log: [], bank: 0, level: 1, prefs: {} };
   var store = { now: function () { return Date.now(); } };   // 測試時可替換
 
   function clean(v) {
-    var o = { log: [], bank: 0, level: 1 };
+    var o = { log: [], bank: 0, level: 1, prefs: {} };
     if (v && typeof v === 'object') {
       if (Array.isArray(v.log)) o.log = v.log.filter(function (e) { return e && typeof e.t === 'number' && typeof e.d === 'string'; });
       o.bank = Math.max(0, Number(v.bank) || 0);
       o.level = Math.max(1, Math.round(Number(v.level)) || 1);
+      if (v.prefs && typeof v.prefs === 'object' && !Array.isArray(v.prefs)) o.prefs = v.prefs;
     }
     return o;
   }
@@ -676,7 +732,7 @@ body.playing { overflow: hidden; }
   store.today = function () { return store.dayOf(store.now()); };
 
   /* ---------- 寫入 ---------- */
-  // info: { m, p, sec, ok, n, medal（-1 或 0,1,2…）, minutes }
+  // info: { m, p, sec, ok, n, medal（-1 或 0,1,2…）, minutes, lb（選填：這筆練習的設定說明）, mn（選填：獎牌名稱）}
   store.addAttempt = function (info) {
     refresh();
     var t = store.now();
@@ -684,6 +740,8 @@ body.playing { overflow: hidden; }
       t: t, d: store.dayOf(t), m: info.m, p: info.p, sec: Math.round(info.sec * 10) / 10,
       ok: info.ok, n: info.n, pass: info.medal >= 0, medal: info.medal, mins: info.medal >= 0 ? info.minutes : 0
     };
+    if (info.lb) e.lb = String(info.lb).slice(0, 60);
+    if (info.mn) e.mn = String(info.mn).slice(0, 4);
     data.log.push(e);
     if (data.log.length > MAX_LOG) data.log = data.log.slice(-MAX_LOG);
     if (e.pass) data.bank += e.mins * 60;
@@ -754,7 +812,11 @@ body.playing { overflow: hidden; }
   store.getLevel = function () { refresh(); return data.level || 1; };
   store.setLevel = function (n) { refresh(); data.level = Math.max(1, Math.round(n)); save(); };
 
-  store.clearAll = function () { data = { log: [], bank: 0, level: 1 }; save(); };
+  // 每個單元上次選的設定（例如九九乘法選了哪幾個乘法表）。清除紀錄時保留，因為它不是成績。
+  store.getPref = function (k) { refresh(); return data.prefs[k]; };
+  store.setPref = function (k, v) { refresh(); data.prefs[k] = v; save(); };
+
+  store.clearAll = function () { var prefs = data.prefs; data = { log: [], bank: 0, level: 1, prefs: prefs }; save(); };
 
   g.MathStore = store;
 })(globalThis);
@@ -1502,6 +1564,162 @@ body.playing { overflow: hidden; }
   });
 })();
 
+/* 單元模組：九九乘法（二年級）
+ *
+ * 老師可在畫面上自選三件事（settings）：
+ *   1. 要練哪幾個乘法表：2～9，可多選，也可「全選」
+ *   2. 每回題數：10 或 20 題
+ *   3. 完成秒數：交卷的目標秒數 T（銅牌門檻）
+ *
+ * 規則解讀（改規則請同步更新 references/module-api.md）：
+ *   - 每題是「選到的乘法表 × 1～9」，例如選 7 就出 7 × 1 … 7 × 9；答案由 core.js 算。
+ *   - 選了好幾個乘法表時，題數盡量平均分給每個乘法表（差最多 1 題）。
+ *   - 同一個乘法表的題目先用「t × n」（9 題）；一個乘法表要出超過 9 題時（只選 1 個表又選 20 題），
+ *     再補「n × t」（把兩個數字對調）。全部題目都用完仍不夠才會重複（單選一個表、20 題最多 17 種不同題目，所以會有 3 題重複）。
+ *   - 同一回內相鄰兩題不會一模一樣。
+ *   獎勵：全對才有，依完成秒數 T 分三級，比例與其他單元的 100／150／200 秒相同：
+ *     T/2 秒內 金牌（15 分鐘）、3T/4 秒內 銀牌（8 分鐘）、T 秒內 銅牌（5 分鐘）。
+ *   紀錄分類（最佳時間、第幾次達標）依「乘法表組合＋題數」分開，因為不同組合的難度差很多。
+ */
+(function () {
+  var kit = MathCore.kit;
+  var TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
+  var SECONDS = [60, 80, 100, 120, 160, 200, 300];   // 都是 4 的倍數，T/2、3T/4 才會是整數
+  var MINUTES = [15, 8, 5];
+
+  function rewardsFor(T) {
+    return [
+      { limit: T / 2, minutes: MINUTES[0], medal: '金' },
+      { limit: T * 3 / 4, minutes: MINUTES[1], medal: '銀' },
+      { limit: T, minutes: MINUTES[2], medal: '銅' }
+    ];
+  }
+
+  function tablesLabel(tables) { return tables.length === TABLES.length ? '全部乘法表' : tables.join('、') + ' 的乘法'; }
+
+  // 一個乘法表可用的題目，依序：t×1..9（打亂）、再 n×t（打亂，扣掉與前面相同的 t×t）
+  function candidates(rng, t) {
+    var fwd = kit.shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).map(function (n) { return { a: t, b: n }; });
+    var rev = kit.shuffle(rng, [1, 2, 3, 4, 5, 6, 7, 8, 9]).filter(function (n) { return n !== t; }).map(function (n) { return { a: n, b: t }; });
+    return fwd.concat(rev);
+  }
+
+  function generate(rng, kit, cfg) {
+    var tables = cfg.tables, count = cfg.count, k = tables.length;
+    var base = Math.floor(count / k), extra = count % k;
+    var order = kit.shuffle(rng, tables);            // 多出來的題目隨機分給其中幾個表
+    var quota = {}, pool = {}, used = {}, out = [];
+    order.forEach(function (t, i) { quota[t] = base + (i < extra ? 1 : 0); pool[t] = candidates(rng, t); });
+    // 輪流從各表取題，題目文字已出現過的先跳過（不同表的對調題可能撞題）
+    var left = count, round = 0;
+    while (left > 0) {
+      order.forEach(function (t) {
+        var taken = out.filter(function (q) { return q.t === t; }).length;
+        if (taken >= quota[t]) return;
+        var c = pool[t], pick = null, i;
+        for (i = 0; i < c.length; i++) { if (!c[i].used && !used[c[i].a + 'x' + c[i].b]) { pick = c[i]; break; } }
+        if (!pick) {                                  // 不重複的題目用完了，才允許重複
+          for (i = 0; i < c.length; i++) { if (!c[i].used) { pick = c[i]; break; } }
+          if (!pick) { c.forEach(function (x) { x.used = false; }); pick = c[0]; }
+        }
+        pick.used = true; used[pick.a + 'x' + pick.b] = true;
+        out.push({ a: pick.a, op: '*', b: pick.b, tag: 'T' + t, t: t });
+        left--;
+      });
+      round++;
+      if (round > count + 5) throw new Error('九九乘法出題失敗');
+    }
+    // 打亂順序，並且相鄰兩題不要一模一樣（不行就重新打亂，題目文字相同的最多只有幾題，很快就會成功）
+    var adjacentSame = function (l) { for (var i = 1; i < l.length; i++) if (l[i].a === l[i - 1].a && l[i].b === l[i - 1].b) return true; return false; };
+    for (var tries = 0; tries < 200; tries++) { out = kit.shuffle(rng, out); if (!adjacentSame(out)) break; }
+    if (adjacentSame(out)) throw new Error('九九乘法無法排出相鄰不重複的題目');
+    return out.map(function (q) { return { a: q.a, op: '*', b: q.b, tag: q.tag }; });
+  }
+
+  // 依老師的文字規則獨立檢查一題
+  function validate(q, cfg) {
+    var m = /^T([2-9])$/.exec(q.tag || '');
+    if (!m || q.op !== '*') return false;
+    var t = Number(m[1]);
+    if (cfg.tables.indexOf(t) < 0) return false;
+    var inRange = function (n) { return n >= 1 && n <= 9; };
+    return (q.a === t && inRange(q.b)) || (q.b === t && inRange(q.a));
+  }
+
+  // 整回的檢查：題數、各乘法表題數平均（差最多 1）、不同題目數夠多、相鄰不重複
+  function check(cfg, qs, R) {
+    var errs = [], cnt = {};
+    cfg.tables.forEach(function (t) { cnt[t] = 0; });
+    qs.forEach(function (q) { var t = Number(q.tag.slice(1)); cnt[t] = (cnt[t] || 0) + 1; });
+    var vals = cfg.tables.map(function (t) { return cnt[t]; });
+    if (Math.max.apply(null, vals) - Math.min.apply(null, vals) > 1) errs.push('各乘法表題數不平均 ' + JSON.stringify(cnt));
+    for (var i = 1; i < qs.length; i++) if (qs[i].text === qs[i - 1].text) errs.push('第 ' + i + '、' + (i + 1) + ' 題相同');
+    var distinct = new Set(qs.map(function (q) { return q.text; })).size;
+    if (distinct < Math.min(R.count, R.maxUnique)) errs.push('不同題目只有 ' + distinct + ' 種，應至少 ' + Math.min(R.count, R.maxUnique) + ' 種');
+    return errs;
+  }
+
+  var samples = [];
+  TABLES.forEach(function (t) { [10, 20].forEach(function (n) { samples.push({ tables: [t], count: n, seconds: 100 }); }); });
+  [[2, 3], [4, 5, 6], [6, 7, 8, 9], [2, 3, 4, 5, 6, 7, 8, 9], [3, 4], [8, 9]].forEach(function (ts) {
+    [10, 20].forEach(function (n) { samples.push({ tables: ts, count: n, seconds: 160 }); });
+  });
+  SECONDS.forEach(function (s) { samples.push({ tables: [7], count: 10, seconds: s }); });
+
+  var page = {
+    id: 'p1',
+    title: '自選練習',
+    subtitle: '',
+    settings: {
+      fields: [
+        { key: 'tables', label: '要練哪幾個乘法表（可多選）', type: 'multi', all: true, default: TABLES.slice(),
+          choices: TABLES.map(function (t) { return { v: t, label: String(t) }; }) },
+        { key: 'count', label: '這一回幾題', type: 'single', default: 10,
+          choices: [{ v: 10, label: '10 題' }, { v: 20, label: '20 題' }] },
+        { key: 'seconds', label: '完成秒數（銅牌的時間，越短越難）', type: 'single', default: 120,
+          choices: SECONDS.map(function (s) { return { v: s, label: s + ' 秒' }; }) }
+      ],
+      resolve: function (cfg) {
+        var T = cfg.seconds, k = cfg.tables.length;
+        return {
+          count: cfg.count,
+          rewards: rewardsFor(T),
+          key: cfg.tables.join('') + 'x' + cfg.count,
+          label: tablesLabel(cfg.tables) + '・' + cfg.count + ' 題',
+          desc: tablesLabel(cfg.tables) + '，共 ' + cfg.count + ' 題。全對且 ' + T + ' 秒內交卷拿銅牌，更快有銀牌、金牌。',
+          maxUnique: k === 1 ? Math.min(cfg.count, 17) : cfg.count
+        };
+      },
+      samples: samples,
+      check: check
+    },
+    generate: generate,
+    validate: validate,
+    selfTest: {
+      cfg: { tables: [7, 8], count: 10, seconds: 120 },
+      good: [
+        { a: 7, op: '*', b: 9, tag: 'T7' }, { a: 8, op: '*', b: 1, tag: 'T8' },
+        { a: 9, op: '*', b: 7, tag: 'T7' }, { a: 3, op: '*', b: 8, tag: 'T8' }
+      ],
+      bad: [
+        { a: 6, op: '*', b: 5, tag: 'T7' },     // 不是 7 的乘法
+        { a: 7, op: '*', b: 5, tag: 'T5' },     // 沒有選 5 的乘法表
+        { a: 7, op: '*', b: 10, tag: 'T7' },    // 乘數超出 1～9
+        { a: 7, op: '+', b: 5, tag: 'T7' },     // 不是乘法
+        { a: 7, op: '*', b: 8, tag: 'T9' }      // 標籤不在選擇內
+      ]
+    }
+  };
+
+  MathCore.register({
+    id: 'times-table',
+    title: '九九乘法',
+    grade: '二年級・九九乘法',
+    tip: '想一想這個乘法表怎麼唱：幾個幾相加，或從前一題的答案再加上去。',
+    pages: [page]
+  });
+})();
+
 /* ui.js — 學生操作介面（分頁、計時、批改、獎杯、學習紀錄）
  * 與單元無關：題目一律來自 MathCore.buildPage()，新增單元不需要修改這個檔案。
  */
@@ -1509,12 +1727,76 @@ body.playing { overflow: hidden; }
   'use strict';
   var C = MathCore, mods = C.modules;
   var $ = function (id) { return document.getElementById(id); };
-  var S = { mod: mods[0], page: mods[0].pages[0], qs: [], phase: 'ready', t0: 0, timer: null, elapsed: 0, cur: 0, replace: true };
+  var S = { mod: mods[0], page: mods[0].pages[0], qs: [], phase: 'ready', t0: 0, timer: null, elapsed: 0, cur: 0, replace: true, cfg: {}, R: null };
 
   function fmt(s) { return s.toFixed(1); }
   function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60); }
   function two(n) { return (n < 10 ? '0' : '') + n; }
   var Store = MathStore, tierClass = function (i) { return 't' + Math.min(i, 2); };
+
+  /* ---------- 自選設定（例如九九乘法的乘法表、題數、完成秒數）---------- */
+  // 紀錄用的頁面代號：沒有設定的頁面就是 page.id；有設定的頁面再加上設定分類，最佳時間才不會跨設定比較
+  function pid() { return S.page.id + (S.R && S.R.key ? '#' + S.R.key : ''); }
+  function prefKey() { return 'cfg:' + S.mod.id + ':' + S.page.id; }
+  function loadCfg() {
+    S.cfg = C.normalize(S.page, Store.getPref(prefKey()));
+    S.R = C.resolve(S.page, S.cfg);
+    buildConfig();
+  }
+  function applyCfg(cfg) {
+    S.cfg = C.normalize(S.page, cfg);
+    S.R = C.resolve(S.page, S.cfg);
+    Store.setPref(prefKey(), S.cfg);
+    newSet();
+  }
+  function fieldOf(key) { return S.page.settings.fields.filter(function (f) { return f.key === key; })[0]; }
+  function choiceValue(f, b) { return f.choices.filter(function (c) { return String(c.v) === b.getAttribute('data-v'); })[0].v; }
+  function buildConfig() {
+    var box = $('config'), st = S.page.settings;
+    box.innerHTML = '';
+    box.hidden = !st;
+    if (!st) return;
+    st.fields.forEach(function (f) {
+      var fs = document.createElement('fieldset'), lg = document.createElement('legend'), row = document.createElement('div');
+      fs.className = 'cfgfield'; lg.textContent = f.label; row.className = 'chips';
+      fs.appendChild(lg); fs.appendChild(row);
+      f.choices.forEach(function (c) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip cfgchip'; b.textContent = c.label;
+        b.setAttribute('data-key', f.key); b.setAttribute('data-v', String(c.v));
+        row.appendChild(b);
+      });
+      if (f.type === 'multi' && f.all) {
+        var a = document.createElement('button');
+        a.type = 'button'; a.className = 'chip cfgchip cfgall'; a.textContent = '全選';
+        a.setAttribute('data-key', f.key); a.setAttribute('data-all', '1');
+        row.appendChild(a);
+      }
+      box.appendChild(fs);
+    });
+  }
+  function syncConfig() {
+    if (!S.page.settings) return;
+    Array.prototype.forEach.call($('config').querySelectorAll('button'), function (b) {
+      var f = fieldOf(b.getAttribute('data-key')), cur = S.cfg[f.key], on;
+      if (b.getAttribute('data-all')) on = cur.length === f.choices.length;
+      else { var v = choiceValue(f, b); on = f.type === 'multi' ? cur.indexOf(v) >= 0 : cur === v; }
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = S.phase === 'running';
+    });
+  }
+  $('config').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || S.phase === 'running') return;
+    var f = fieldOf(b.getAttribute('data-key')), cfg = JSON.parse(JSON.stringify(S.cfg));
+    if (b.getAttribute('data-all')) cfg[f.key] = f.choices.map(function (c) { return c.v; });
+    else if (f.type === 'multi') {
+      var v = choiceValue(f, b), i = cfg[f.key].indexOf(v);
+      if (i >= 0) cfg[f.key].splice(i, 1); else cfg[f.key].push(v);
+      if (!cfg[f.key].length) { $('hint').textContent = '至少要選一個乘法表喔。'; return; }
+    } else cfg[f.key] = choiceValue(f, b);
+    applyCfg(cfg);
+  });
 
   /* ---------- 畫面 ---------- */
   function renderUnits() {
@@ -1526,7 +1808,7 @@ body.playing { overflow: hidden; }
       b.type = 'button'; b.className = 'chip'; b.textContent = m.title;
       b.setAttribute('aria-pressed', String(m === S.mod));
       b.disabled = S.phase === 'running';
-      b.addEventListener('click', function () { S.mod = m; S.page = m.pages[0]; newSet(); });
+      b.addEventListener('click', function () { S.mod = m; S.page = m.pages[0]; loadCfg(); newSet(); });
       nav.appendChild(b);
     });
   }
@@ -1534,6 +1816,7 @@ body.playing { overflow: hidden; }
   function renderTabs() {
     var box = $('pageTabs');
     box.innerHTML = '';
+    box.hidden = S.mod.pages.length < 2;   // 只有一頁（例如九九乘法）就不用頁籤
     S.mod.pages.forEach(function (p) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'tab'; b.setAttribute('role', 'tab');
@@ -1541,13 +1824,13 @@ body.playing { overflow: hidden; }
       b.disabled = S.phase === 'running';
       b.innerHTML = p.title + (p.subtitle ? '<small></small>' : '');
       if (p.subtitle) b.querySelector('small').textContent = p.subtitle;
-      b.addEventListener('click', function () { S.page = p; newSet(); });
+      b.addEventListener('click', function () { S.page = p; loadCfg(); newSet(); });
       box.appendChild(b);
     });
   }
 
   function renderStats() {
-    var st = Store.pageStats(S.mod.id, S.page.id);
+    var st = Store.pageStats(S.mod.id, pid());
     $('stBest').textContent = st.best === null ? '—' : fmt(st.best) + ' 秒';
     $('stTries').textContent = st.attempts;
     $('stPass').textContent = st.passes;
@@ -1569,7 +1852,7 @@ body.playing { overflow: hidden; }
   function renderTiers() {
     var box = $('tiers');
     box.innerHTML = '';
-    S.page.rewards.forEach(function (r, i) {
+    S.R.rewards.forEach(function (r, i) {
       var li = document.createElement('li');
       li.className = tierClass(i);
       li.innerHTML = '<span class="medal"></span><span></span>';
@@ -1579,9 +1862,9 @@ body.playing { overflow: hidden; }
     // 計時條上標出每一級的截止點（最後一級在最右邊，不用標）
     var meter = $('meter');
     Array.prototype.forEach.call(meter.querySelectorAll('.tick'), function (e) { e.remove(); });
-    S.page.rewards.slice(0, -1).forEach(function (r) {
+    S.R.rewards.slice(0, -1).forEach(function (r) {
       var t = document.createElement('i');
-      t.className = 'tick'; t.style.left = (r.limit / S.page.timeLimit * 100) + '%';
+      t.className = 'tick'; t.style.left = (r.limit / S.R.timeLimit * 100) + '%';
       meter.appendChild(t);
     });
   }
@@ -1617,25 +1900,25 @@ body.playing { overflow: hidden; }
     $('pad').hidden = S.phase !== 'running';
     document.body.classList.toggle('has-pad', S.phase === 'running');
     updateDock();
-    renderUnits(); renderTabs(); renderTop(); updatePlay();
+    renderUnits(); renderTabs(); renderTop(); updatePlay(); syncConfig();
   }
 
   function renderAll() {
     $('kicker').textContent = '國小數學練習・' + (S.mod.grade || '');
     $('unitTitle').textContent = S.mod.title;
-    $('pageDesc').textContent = S.page.desc || '';
+    $('pageDesc').textContent = S.R.desc || '';
     $('hint').textContent = '';
     $('clock').textContent = '0.0 秒';
     $('meterFill').style.width = '0';
     setMeterTier(-1);
-    var best = S.page.rewards[0];
+    var best = S.R.rewards[0];
     $('clockNote').textContent = '要全部答對才有獎勵：' + best.limit + ' 秒內最多可玩 ' + best.minutes + ' 分鐘。';
     renderStats(); renderTiers(); renderGrid(); renderControls();
   }
 
   function newSet() {
     stopTimer(); stopAuto();
-    S.qs = C.buildPage(S.mod, S.page, (Math.random() * 4294967296) >>> 0);
+    S.qs = C.buildPage(S.mod, S.page, (Math.random() * 4294967296) >>> 0, S.cfg);
     S.phase = 'ready';
     renderAll();
   }
@@ -1651,12 +1934,12 @@ body.playing { overflow: hidden; }
   }
   function tick() {
     S.elapsed = (performance.now() - S.t0) / 1000;
-    var lim = S.page.timeLimit, idx = C.rewardFor(S.page, true, S.elapsed);
+    var lim = S.R.timeLimit, idx = C.rewardFor(S.R, true, S.elapsed);
     $('clock').textContent = fmt(S.elapsed) + ' 秒';
     $('meterFill').style.width = Math.min(S.elapsed / lim, 1) * 100 + '%';
     setMeterTier(idx);
     if (idx >= 0) {
-      var r = S.page.rewards[idx];
+      var r = S.R.rewards[idx];
       $('clockNote').textContent = '現在交卷（全對）：' + r.medal + '獎杯，玩 ' + r.minutes + ' 分鐘。還有 ' + Math.ceil(r.limit - S.elapsed) + ' 秒保住這一級。';
     } else {
       $('clockNote').textContent = '超過 ' + lim + ' 秒了，這次沒有遊戲時間，不過慢慢寫完也是好練習。';
@@ -1697,21 +1980,22 @@ body.playing { overflow: hidden; }
       cards[i].querySelector('.fb').textContent = ok ? '✓ 答對了' : '✗ 答案是 ' + q.answer;
     });
     var n = S.qs.length, allOk = correct === n;
-    var medal = C.rewardFor(S.page, allOk, S.elapsed);
-    var before = Store.pageStats(S.mod.id, S.page.id);
+    var medal = C.rewardFor(S.R, allOk, S.elapsed);
+    var before = Store.pageStats(S.mod.id, pid());
     var newBest = allOk && (before.best === null || S.elapsed < before.best);
-    Store.addAttempt({ m: S.mod.id, p: S.page.id, sec: S.elapsed, ok: correct, n: n, medal: medal, minutes: medal >= 0 ? S.page.rewards[medal].minutes : 0 });
+    Store.addAttempt({ m: S.mod.id, p: pid(), sec: S.elapsed, ok: correct, n: n, medal: medal, minutes: medal >= 0 ? S.R.rewards[medal].minutes : 0,
+      lb: S.R.label, mn: medal >= 0 ? S.R.rewards[medal].medal : '' });
 
     S.phase = 'done';
     $('hint').textContent = '';
-    setMeterTier(C.rewardFor(S.page, true, S.elapsed));   // 計時條顏色只看時間，不管對錯
+    setMeterTier(C.rewardFor(S.R, true, S.elapsed));   // 計時條顏色只看時間，不管對錯
     $('clockNote').textContent = '完成時間：' + fmt(S.elapsed) + ' 秒';
     renderStats(); renderControls();
     showResult(correct, n, allOk, medal, newBest);
   }
 
   var TROPHY = function (i) {
-    return '<svg class="trophy ' + tierClass(i) + '" viewBox="0 0 200 215" role="img" aria-label="' + S.page.rewards[i].medal + '獎杯">' +
+    return '<svg class="trophy ' + tierClass(i) + '" viewBox="0 0 200 215" role="img" aria-label="' + S.R.rewards[i].medal + '獎杯">' +
       '<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">' +
       '<stop offset="0" class="tg-a"/><stop offset="1" class="tg-b"/></linearGradient></defs>' +
       '<path d="M52 44H26c0 34 12 52 36 58" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linecap="round"/>' +
@@ -1745,13 +2029,13 @@ body.playing { overflow: hidden; }
   }
 
   function showResult(correct, n, allOk, medal, newBest) {
-    var t = fmt(S.elapsed), tot = Store.totals(), ps = Store.pageStats(S.mod.id, S.page.id), body;
-    var best = S.page.rewards[S.page.rewards.length - 1];
+    var t = fmt(S.elapsed), tot = Store.totals(), ps = Store.pageStats(S.mod.id, pid()), body;
+    var best = S.R.rewards[S.R.rewards.length - 1], noun = S.page.settings ? '這組練習' : '這一頁';
     if (medal >= 0) {
-      var r = S.page.rewards[medal];
+      var r = S.R.rewards[medal];
       body = burst() + TROPHY(medal) + '<h2>' + r.medal + '獎杯！恭喜達標！</h2>' +
-        '<p class="big">這是你累計第 <b>' + tot.passes + '</b> 次達標，這一頁的第 <b>' + ps.passes + '</b> 次。</p>' +
-        '<p>' + n + ' 題全對，用了 <b>' + t + ' 秒</b>' + (newBest ? '，刷新這一頁的最佳時間' : '') + '。獲得 <b>' + r.minutes + ' 分鐘</b>遊戲時間！</p>' +
+        '<p class="big">這是你累計第 <b>' + tot.passes + '</b> 次達標，' + noun + '的第 <b>' + ps.passes + '</b> 次。</p>' +
+        '<p>' + n + ' 題全對，用了 <b>' + t + ' 秒</b>' + (newBest ? '，刷新' + noun + '的最佳時間' : '') + '。獲得 <b>' + r.minutes + ' 分鐘</b>遊戲時間！</p>' +
         '<p class="cheer"></p>';
     } else if (allOk) {
       body = '<h2>全部答對！</h2><p>用了 ' + t + ' 秒，要在 ' + best.limit + ' 秒內交卷才有遊戲時間。再挑戰一次，一定可以！</p>' +
@@ -1806,9 +2090,12 @@ body.playing { overflow: hidden; }
 
   /* ---------- 我的紀錄 ---------- */
   var cal = { y: 0, m: 0 }, logFocus = null, clearTimer = null;
-  function lookup(mid, pid) {
-    var m = mods.filter(function (x) { return x.id === mid; })[0], p = m && m.pages.filter(function (x) { return x.id === pid; })[0];
-    return m && p ? m.title + '　' + p.title + (p.subtitle ? '（' + p.subtitle + '）' : '') : mid + ' ' + pid;
+  function lookup(e) {
+    var m = mods.filter(function (x) { return x.id === e.m; })[0], base = String(e.p).split('#')[0];
+    var p = m && m.pages.filter(function (x) { return x.id === base; })[0];
+    if (!m || !p) return e.m + ' ' + e.p;
+    if (e.lb) return m.title + '　' + e.lb;                       // 有自選設定的頁面：顯示當時選的設定
+    return m.title + '　' + p.title + (p.subtitle ? '（' + p.subtitle + '）' : '');
   }
   function renderLog() {
     var tot = Store.totals();
@@ -1832,12 +2119,12 @@ body.playing { overflow: hidden; }
     $('logList').innerHTML = rec.length ? '' : '<li class="empty">還沒有紀錄。做一頁練習，這裡就會出現第一筆！</li>';
     rec.forEach(function (e) {
       var d = new Date(e.t), li = document.createElement('li'), res;
-      if (e.pass) res = '達標・' + ((S.page.rewards[e.medal] || {}).medal || '') + '獎杯・' + e.mins + ' 分鐘';
+      if (e.pass) res = '達標・' + (e.mn || '') + (e.mn ? '獎杯・' : '') + e.mins + ' 分鐘';
       else if (e.ok === e.n) res = '全對，超過時間';
       else res = '答對 ' + e.ok + '/' + e.n;
       li.innerHTML = '<span class="ld"></span><span class="lw"></span><span class="lr' + (e.pass ? ' pass' : '') + '"></span>';
       li.children[0].textContent = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
-      li.children[1].textContent = lookup(e.m, e.p) + '・' + e.sec + ' 秒';
+      li.children[1].textContent = lookup(e) + '・' + e.sec + ' 秒';
       li.children[2].textContent = res;
       $('logList').appendChild(li);
     });
@@ -1970,6 +2257,7 @@ body.playing { overflow: hidden; }
     else if (e.key === 'Enter') { e.preventDefault(); pressNext(); }
   });
 
+  loadCfg();
   newSet();
 })();
 
