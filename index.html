@@ -603,27 +603,30 @@ body.playing { overflow: hidden; }
       if (!p.id || !p.title || !p.count || typeof p.generate !== 'function' || typeof p.validate !== 'function') {
         throw new Error(mod.id + ' 的頁面必須有 id、title、count、generate()、validate()');
       }
-      if (!p.rewards) p.rewards = defaultRewards.map(function (r) { return { limit: r.limit, minutes: r.minutes, medal: r.medal }; });
+      if (!p.rewards) p.rewards = defaultRewards.map(function (r) { return { limit: r.limit, medal: r.medal }; });
       checkRewards(mod.id + ' ' + p.id, p.rewards);
       p.timeLimit = p.rewards[p.rewards.length - 1].limit;   // 最寬鬆的門檻，計時條以它為滿格
     });
     modules.push(mod);
   }
 
-  // 獎勵分級（全對才有）：limit 秒內交卷，可玩 minutes 分鐘遊戲。越快越多，所以 limit 由小到大、minutes 由大到小。
-  // 頁面可用 rewards 欄位自訂，沒寫就用預設（金 100 秒 15 分鐘、銀 150 秒 8 分鐘、銅 200 秒 5 分鐘）。
+  // 獎勵分級（全對才有）：limit 秒內交卷拿到該級獎杯，limit 由小到大。
+  // 遊戲時間不看獎杯，而是作答時間的 PLAY_RATIO 倍（1/5：練習 100 秒，可玩 20 秒），避免玩的時間遠比練習久。
+  // 頁面可用 rewards 欄位自訂獎杯門檻，沒寫就用預設（金 100 秒、銀 150 秒、銅 200 秒）。
+  var PLAY_RATIO = 1 / 5;
   var defaultRewards = [
-    { limit: 100, minutes: 15, medal: '金' },
-    { limit: 150, minutes: 8, medal: '銀' },
-    { limit: 200, minutes: 5, medal: '銅' }
+    { limit: 100, medal: '金' },
+    { limit: 150, medal: '銀' },
+    { limit: 200, medal: '銅' }
   ];
+  function playSeconds(sec) { return Math.max(1, Math.round(sec * PLAY_RATIO)); }
 
   function checkRewards(where, rw) {
     if (!Array.isArray(rw) || !rw.length) throw new Error(where + ' 的 rewards 必須是非空陣列');
     rw.forEach(function (r, i) {
-      if (!(r.limit > 0) || !(r.minutes > 0) || !r.medal) throw new Error(where + ' 的 rewards[' + i + '] 需要 limit、minutes、medal');
-      if (i > 0 && !(r.limit > rw[i - 1].limit && r.minutes < rw[i - 1].minutes)) {
-        throw new Error(where + ' 的 rewards 要由快到慢排列：limit 越來越大、minutes 越來越小');
+      if (!(r.limit > 0) || !r.medal) throw new Error(where + ' 的 rewards[' + i + '] 需要 limit、medal');
+      if (i > 0 && !(r.limit > rw[i - 1].limit)) {
+        throw new Error(where + ' 的 rewards 要由快到慢排列：limit 越來越大');
       }
     });
   }
@@ -685,7 +688,7 @@ body.playing { overflow: hidden; }
 
   g.MathCore = {
     modules: modules, ops: ops, kit: kit, register: register, buildPage: buildPage, finish: finish,
-    defaultRewards: defaultRewards, rewardFor: rewardFor, defaultCfg: defaultCfg, normalize: normalize, resolve: resolve
+    defaultRewards: defaultRewards, rewardFor: rewardFor, playSeconds: playSeconds, PLAY_RATIO: PLAY_RATIO, defaultCfg: defaultCfg, normalize: normalize, resolve: resolve
   };
 })(globalThis);
 
@@ -696,7 +699,7 @@ body.playing { overflow: hidden; }
  *
  * 資料結構（key = mathpractice:v2）：
  *   log  每次交卷一筆：{ t 時間戳記, d 'YYYY-MM-DD'（本機日期）, m 單元 id, p 頁面 id,
- *                        sec 用時（秒）, ok 答對題數, n 題數, pass 是否達標, medal 獎勵級別（0 最高、-1 沒有）, mins 獲得的遊戲分鐘 }
+ *                        sec 用時（秒）, ok 答對題數, n 題數, pass 是否達標, medal 獎勵級別（0 最高、-1 沒有）, ps 獲得的遊戲秒數（舊紀錄是 mins 分鐘） }
  *   bank 還沒玩完的遊戲時間（秒）
  */
 (function (g) {
@@ -732,19 +735,19 @@ body.playing { overflow: hidden; }
   store.today = function () { return store.dayOf(store.now()); };
 
   /* ---------- 寫入 ---------- */
-  // info: { m, p, sec, ok, n, medal（-1 或 0,1,2…）, minutes, lb（選填：這筆練習的設定說明）, mn（選填：獎牌名稱）}
+  // info: { m, p, sec, ok, n, medal（-1 或 0,1,2…）, playSec（達標時獲得的遊戲秒數）, lb（選填：這筆練習的設定說明）, mn（選填：獎牌名稱）}
   store.addAttempt = function (info) {
     refresh();
     var t = store.now();
     var e = {
       t: t, d: store.dayOf(t), m: info.m, p: info.p, sec: Math.round(info.sec * 10) / 10,
-      ok: info.ok, n: info.n, pass: info.medal >= 0, medal: info.medal, mins: info.medal >= 0 ? info.minutes : 0
+      ok: info.ok, n: info.n, pass: info.medal >= 0, medal: info.medal, ps: info.medal >= 0 ? Math.max(0, Math.round(info.playSec)) : 0
     };
     if (info.lb) e.lb = String(info.lb).slice(0, 60);
     if (info.mn) e.mn = String(info.mn).slice(0, 4);
     data.log.push(e);
     if (data.log.length > MAX_LOG) data.log = data.log.slice(-MAX_LOG);
-    if (e.pass) data.bank += e.mins * 60;
+    if (e.pass) data.bank += e.ps;
     save();
     return e;
   };
@@ -1578,20 +1581,19 @@ body.playing { overflow: hidden; }
  *     再補「n × t」（把兩個數字對調）。全部題目都用完仍不夠才會重複（單選一個表、20 題最多 17 種不同題目，所以會有 3 題重複）。
  *   - 同一回內相鄰兩題不會一模一樣。
  *   獎勵：全對才有，依完成秒數 T 分三級，比例與其他單元的 100／150／200 秒相同：
- *     T/2 秒內 金牌（15 分鐘）、3T/4 秒內 銀牌（8 分鐘）、T 秒內 銅牌（5 分鐘）。
+ *     T/2 秒內 金牌、3T/4 秒內 銀牌、T 秒內 銅牌。遊戲時間＝作答時間的 1/5（見 core.js PLAY_RATIO），與獎杯無關。
  *   紀錄分類（最佳時間、第幾次達標）依「乘法表組合＋題數」分開，因為不同組合的難度差很多。
  */
 (function () {
   var kit = MathCore.kit;
   var TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
   var SECONDS = [60, 80, 100, 120, 160, 200, 300];   // 都是 4 的倍數，T/2、3T/4 才會是整數
-  var MINUTES = [15, 8, 5];
 
   function rewardsFor(T) {
     return [
-      { limit: T / 2, minutes: MINUTES[0], medal: '金' },
-      { limit: T * 3 / 4, minutes: MINUTES[1], medal: '銀' },
-      { limit: T, minutes: MINUTES[2], medal: '銅' }
+      { limit: T / 2, medal: '金' },
+      { limit: T * 3 / 4, medal: '銀' },
+      { limit: T, medal: '銅' }
     ];
   }
 
@@ -1732,6 +1734,9 @@ body.playing { overflow: hidden; }
   function fmt(s) { return s.toFixed(1); }
   function mmss(sec) { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60); }
   function two(n) { return (n < 10 ? '0' : '') + n; }
+  // 遊戲時間的說法：不到 1 分鐘用「N 秒」，其餘「M 分 S 秒」
+  function playText(sec) { sec = Math.round(sec); return sec < 60 ? sec + ' 秒' : Math.floor(sec / 60) + ' 分' + (sec % 60 ? ' ' + sec % 60 + ' 秒' : ''); }
+  var AUTO_MIN = 60;   // 存摺累積到這麼多秒，達標後才自動進入遊戲；不夠就先存著
   var Store = MathStore, tierClass = function (i) { return 't' + Math.min(i, 2); };
 
   /* ---------- 自選設定（例如九九乘法的乘法表、題數、完成秒數）---------- */
@@ -1856,7 +1861,7 @@ body.playing { overflow: hidden; }
       var li = document.createElement('li');
       li.className = tierClass(i);
       li.innerHTML = '<span class="medal"></span><span></span>';
-      li.lastChild.textContent = r.limit + ' 秒內全對：' + r.medal + '獎杯，玩 ' + r.minutes + ' 分鐘';
+      li.lastChild.textContent = r.limit + ' 秒內全對：' + r.medal + '獎杯';
       box.appendChild(li);
     });
     // 計時條上標出每一級的截止點（最後一級在最右邊，不用標）
@@ -1912,7 +1917,7 @@ body.playing { overflow: hidden; }
     $('meterFill').style.width = '0';
     setMeterTier(-1);
     var best = S.R.rewards[0];
-    $('clockNote').textContent = '要全部答對才有獎勵：' + best.limit + ' 秒內最多可玩 ' + best.minutes + ' 分鐘。';
+    $('clockNote').textContent = '全部答對、' + S.R.timeLimit + ' 秒內交卷，就能玩「作答時間的 1/5」的遊戲。';
     renderStats(); renderTiers(); renderGrid(); renderControls();
   }
 
@@ -1940,7 +1945,7 @@ body.playing { overflow: hidden; }
     setMeterTier(idx);
     if (idx >= 0) {
       var r = S.R.rewards[idx];
-      $('clockNote').textContent = '現在交卷（全對）：' + r.medal + '獎杯，玩 ' + r.minutes + ' 分鐘。還有 ' + Math.ceil(r.limit - S.elapsed) + ' 秒保住這一級。';
+      $('clockNote').textContent = '現在交卷（全對）：' + r.medal + '獎杯，可玩 ' + playText(C.playSeconds(S.elapsed)) + '。還有 ' + Math.ceil(r.limit - S.elapsed) + ' 秒保住這一級獎杯。';
     } else {
       $('clockNote').textContent = '超過 ' + lim + ' 秒了，這次沒有遊戲時間，不過慢慢寫完也是好練習。';
     }
@@ -1983,7 +1988,7 @@ body.playing { overflow: hidden; }
     var medal = C.rewardFor(S.R, allOk, S.elapsed);
     var before = Store.pageStats(S.mod.id, pid());
     var newBest = allOk && (before.best === null || S.elapsed < before.best);
-    Store.addAttempt({ m: S.mod.id, p: pid(), sec: S.elapsed, ok: correct, n: n, medal: medal, minutes: medal >= 0 ? S.R.rewards[medal].minutes : 0,
+    Store.addAttempt({ m: S.mod.id, p: pid(), sec: S.elapsed, ok: correct, n: n, medal: medal, playSec: medal >= 0 ? C.playSeconds(S.elapsed) : 0,
       lb: S.R.label, mn: medal >= 0 ? S.R.rewards[medal].medal : '' });
 
     S.phase = 'done';
@@ -2035,7 +2040,7 @@ body.playing { overflow: hidden; }
       var r = S.R.rewards[medal];
       body = burst() + TROPHY(medal) + '<h2>' + r.medal + '獎杯！恭喜達標！</h2>' +
         '<p class="big">這是你累計第 <b>' + tot.passes + '</b> 次達標，' + noun + '的第 <b>' + ps.passes + '</b> 次。</p>' +
-        '<p>' + n + ' 題全對，用了 <b>' + t + ' 秒</b>' + (newBest ? '，刷新' + noun + '的最佳時間' : '') + '。獲得 <b>' + r.minutes + ' 分鐘</b>遊戲時間！</p>' +
+        '<p>' + n + ' 題全對，用了 <b>' + t + ' 秒</b>' + (newBest ? '，刷新' + noun + '的最佳時間' : '') + '。獲得 <b>' + playText(C.playSeconds(S.elapsed)) + '</b>遊戲時間（作答時間的 1/5）！</p>' +
         '<p class="cheer"></p>';
     } else if (allOk) {
       body = '<h2>全部答對！</h2><p>用了 ' + t + ' 秒，要在 ' + best.limit + ' 秒內交卷才有遊戲時間。再挑戰一次，一定可以！</p>' +
@@ -2050,7 +2055,13 @@ body.playing { overflow: hidden; }
     res.focus({ preventScroll: true });
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     res.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-    if (medal >= 0) startAuto(); else stopAuto();
+    if (medal >= 0 && Store.getBank() >= AUTO_MIN) startAuto();
+    else if (medal >= 0) {                       // 還不夠玩一輪：先存進存摺，不自動跳進遊戲
+      stopAuto();
+      var note = $('autoNote');
+      note.textContent = '遊戲時間存起來了（共 ' + mmss(Store.getBank()) + '）。累積到 ' + mmss(AUTO_MIN) + ' 會自動進入消消樂，想玩也可以按「去玩消消樂」。';
+      note.hidden = false;
+    } else stopAuto();
   }
 
   /* ---------- 過關後自動進入遊戲（5 秒倒數，可取消） ---------- */
@@ -2119,7 +2130,7 @@ body.playing { overflow: hidden; }
     $('logList').innerHTML = rec.length ? '' : '<li class="empty">還沒有紀錄。做一頁練習，這裡就會出現第一筆！</li>';
     rec.forEach(function (e) {
       var d = new Date(e.t), li = document.createElement('li'), res;
-      if (e.pass) res = '達標・' + (e.mn || '') + (e.mn ? '獎杯・' : '') + e.mins + ' 分鐘';
+      if (e.pass) res = '達標・' + (e.mn || '') + (e.mn ? '獎杯・' : '') + (e.ps !== undefined ? playText(e.ps) : e.mins + ' 分鐘');
       else if (e.ok === e.n) res = '全對，超過時間';
       else res = '答對 ' + e.ok + '/' + e.n;
       li.innerHTML = '<span class="ld"></span><span class="lw"></span><span class="lr' + (e.pass ? ' pass' : '') + '"></span>';
