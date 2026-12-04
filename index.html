@@ -126,7 +126,8 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 .ans { cursor: pointer; caret-color: transparent; }
 .q { scroll-margin-top: 150px; scroll-margin-bottom: calc(var(--dock-h, 0px) + 16px); cursor: pointer; }
 .q.cur { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
-.q.cur .ans { border-color: var(--accent); background: var(--surface); }
+.ans.on { border-color: var(--accent); background: var(--surface); }
+.ans.bad { border-color: var(--bad); }
 
 /* 內建數字鍵盤：寬螢幕（平板橫放、電腦）放在題目右側，跟著捲動；窄螢幕（手機、平板直放）貼在畫面下方 */
 .work { display: flex; gap: 16px; align-items: flex-start; }
@@ -185,6 +186,14 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 .grid.wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .expr.ask { white-space: normal; font-size: 1.12rem; line-height: 1.55; font-weight: 600; width: 100%; }
 .q .fb { width: 100%; font-size: .85rem; line-height: 1.5; }
+
+/* 兩個空格的題目：（　）×（　） */
+.pairrow { display: flex; align-items: center; gap: 10px; }
+.pairrow .times { font-size: 1.4rem; font-weight: 700; color: var(--muted); }
+
+/* 空格在句子裡（看算式填空） */
+.expr.ask.inline { line-height: 2.3; }
+.expr.ask.inline .ans { display: inline-block; width: 2.7em; min-height: 36px; margin: 0 3px; vertical-align: middle; font-size: 1.1rem; }
 
 /* 獎勵系統：標題列、獎勵說明、分級計時條、金銀銅獎杯、我的紀錄（月曆與清單） */
 :root {
@@ -683,7 +692,12 @@ body.playing { overflow: hidden; }
 
   function finish(q) {
     // 文字題（例如分辨被乘數與乘數）：題幹與答案由模組自己給（q.ask 是整句題目，q.answer 是答案，q.why 是答錯時的說明）
-    if (q.ask) return { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.ask, ask: true, answer: q.answer, why: q.why || '' };
+    // 兩個空格的文字題：q.answers = [第一格答案, 第二格答案]（例如 [被乘數, 乘數]），此時沒有單一的 answer
+    if (q.ask) {
+      var t = { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.ask, ask: true, why: q.why || '' };
+      if (q.answers) { t.answers = q.answers.slice(); t.answer = null; } else t.answer = q.answer;
+      return t;
+    }
     var o = ops[q.op];
     return { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.a + ' ' + o.sym + ' ' + q.b, answer: o.fn(q.a, q.b) };
   }
@@ -1745,6 +1759,11 @@ body.playing { overflow: hidden; }
  *     M  題：「被乘數是多少？」答案 M          N  題：「乘數是多少？」答案 N
  *     EM 題：「（　）× N」括號填 M              EN 題：「M × （　）」括號填 N
  *     RM 題：「M × N 表示有 N 個（　）」答 M    RN 題：「M × N 表示有（　）個 M」或「是 M 的（　）倍」答 N
+ *   第 10～13 頁（X1～X4，仿課本「進階挑戰題」）：題幹裡的（　）就是空格，空格直接出現在句子中，答案依序填入，整題都對才算對：
+ *     X1 「M × N 表示有（N）個 M，是 M 的（N）倍」  X2 「M × N 比 M × K 多（N−K）個 M，是多（M×(N−K)）」
+ *     X3 「M × N 比 M × K 少（K−N）個 M，M × N = 積，M × K =（M×K）」  X4 「M + M + … = 積，是 M 的（N）倍，記作（M）×（N）= 積」
+ *   第 1、6 頁也加入「M 的 N 倍」。
+ *   第 6～9 頁（P 題）：題幹只有一句敘述，兩個空格依序填「被乘數」「乘數」，兩格都對才算這題對，答案 q.answers = [被乘數, 乘數]。
  *   數字範圍：被乘數、乘數都是 2～9 且不相等（相等就看不出誰是誰）；每頁一半題目被乘數比乘數小、一半比乘數大，
  *   避免孩子學成「小的在前」或「大的在前」。每頁 10 題、各題型平均分配、同一頁題目不重複。
  *   答錯時題卡會寫出為什麼（例如「7 個 5：每個是 5，所以 5 × 7」）。
@@ -1790,8 +1809,45 @@ body.playing { overflow: hidden; }
     return variant ? M + ' × ' + N + ' 是 ' + M + ' 的（　）倍，括號裡要填多少？' : M + ' × ' + N + ' 表示有（　）個 ' + M + '，括號裡要填多少？';
   }
 
+  // 看算式填空（仿課本「進階挑戰題」）：題幹裡的（　）就是空格，答案依序填入，每格各自判分
+  //   X1  M × N 表示有（N）個 M，是 M 的（N）倍
+  //   X2  M × N 比 M × K 多（N−K）個 M，是多（M×(N−K)）
+  //   X3  M × N 比 M × K 少（K−N）個 M，M × N = 積，M × K =（M×K）
+  //   X4  M + M + … + M = 積，是 M 的（N）倍，用乘法算式記作（M）×（N）= 積   （答案依序 N、M、N）
+  function buildX(rng, tag) {
+    var M, N, K, P, i, sum;
+    if (tag === 'X1') {
+      do { M = kit.int(rng, 2, 9); N = kit.int(rng, 2, 9); } while (M === N);
+      return { a: M, op: '*', b: N, tag: tag, answers: [N, N],
+        ask: rng() < 0.5 ? M + ' × ' + N + ' 表示有（　）個 ' + M + '，是 ' + M + ' 的（　）倍。' : M + ' × ' + N + '：' + M + ' 的（　）倍，也就是（　）個 ' + M + '。',
+        why: M + ' × ' + N + ' 表示 ' + N + ' 個 ' + M + '，也就是 ' + M + ' 的 ' + N + ' 倍。' };
+    }
+    if (tag === 'X2') {
+      M = kit.int(rng, 2, 9); N = kit.int(rng, 2, 9); K = kit.int(rng, Math.max(1, N - 5), N - 1);
+      return { a: M, op: '*', b: N, tag: tag, answers: [N - K, M * (N - K)],
+        ask: M + ' × ' + N + ' 比 ' + M + ' × ' + K + ' 多（　）個 ' + M + '，是多（　）。',
+        why: M + ' × ' + N + ' 比 ' + M + ' × ' + K + ' 多 ' + (N - K) + ' 個 ' + M + '，多了 ' + M + ' × ' + (N - K) + ' = ' + M * (N - K) + '。' };
+    }
+    if (tag === 'X3') {
+      M = kit.int(rng, 2, 9); K = kit.int(rng, 2, 9); N = kit.int(rng, Math.max(1, K - 5), K - 1);
+      return { a: M, op: '*', b: N, tag: tag, answers: [K - N, M * K],
+        ask: M + ' × ' + N + ' 比 ' + M + ' × ' + K + ' 少（　）個 ' + M + '，' + M + ' × ' + N + ' = ' + M * N + '，' + M + ' × ' + K + ' =（　）。',
+        why: M + ' × ' + N + ' 比 ' + M + ' × ' + K + ' 少 ' + (K - N) + ' 個 ' + M + '，所以 ' + M + ' × ' + K + ' = ' + M * N + ' + ' + M * (K - N) + ' = ' + M * K + '。' };
+    }
+    do { M = kit.int(rng, 2, 9); N = kit.int(rng, 2, 9); } while (M === N);     // X4
+    var terms = []; for (i = 0; i < N; i++) terms.push(M); P = M * N;
+    return { a: M, op: '*', b: N, tag: tag, answers: [N, M, N],
+      ask: terms.join(' + ') + ' = ' + P + '，是 ' + M + ' 的（　）倍，用乘法算式記作（　）×（　）= ' + P + '。',
+      why: N + ' 個 ' + M + ' 相加是 ' + M + ' 的 ' + N + ' 倍，乘法算式是 ' + M + ' × ' + N + ' = ' + P + '。' };
+  }
+
   function build(rng, tag, M, N, kindKeys) {
     var ans = ANSWER_IS_M[tag] ? M : N, text, why;
+    if (tag === 'P') {                                   // 兩個空格：自己判斷誰是被乘數、誰是乘數，依序填「被乘數 ×（　）乘數」
+      var kp = KINDS[kit.pick(rng, kindKeys)];
+      return { a: M, op: '*', b: N, tag: 'P', ask: kit.pick(rng, kp.list)(M, N) + '。請寫出乘法算式「被乘數 × 乘數」：', answers: [M, N], why: kp.why(M, N) };
+    }
+    if (tag.charAt(0) === 'X') return buildX(rng, tag);
     if (tag === 'RM' || tag === 'RN') {
       text = readingText(tag, M, N, tag === 'RN' && rng() < 0.5);
       why = times(M, N) + ' 表示有 ' + N + ' 個 ' + M + '，被乘數是 ' + M + '，乘數是 ' + N + '。';
@@ -1839,11 +1895,50 @@ body.playing { overflow: hidden; }
     if ((m = /^(\d) × (\d) /.exec(t))) return [+m[1], +m[2]];                                           // M × N 表示…
     return null;
   }
+  // 看算式填空的獨立檢查：從題幹重新讀數字、重新算答案（寫法與出題程式分開）
+  function sameArr(x, y) { return Array.isArray(x) && x.length === y.length && x.every(function (v, i) { return v === y[i]; }); }
+  function checkX(q) {
+    var t = q.text, m, M, N, K;
+    if (q.answer !== null || !Array.isArray(q.answers) || t.split('（　）').length - 1 !== q.answers.length) return false;
+    if (q.tag === 'X1') {
+      m = /^(\d) × (\d) 表示有（　）個 (\d)，是 (\d) 的（　）倍。$/.exec(t) || /^(\d) × (\d)：(\d) 的（　）倍，也就是（　）個 (\d)。$/.exec(t);
+      if (!m) return false;
+      M = +m[1]; N = +m[2];
+      return +m[3] === M && +m[4] === M && M !== N && q.a === M && q.b === N && sameArr(q.answers, [N, N]);
+    }
+    if (q.tag === 'X2') {
+      m = /^(\d) × (\d) 比 (\d) × (\d) 多（　）個 (\d)，是多（　）。$/.exec(t);
+      if (!m) return false;
+      M = +m[1]; N = +m[2]; K = +m[4];
+      return +m[3] === M && +m[5] === M && K >= 1 && N > K && q.a === M && q.b === N && sameArr(q.answers, [N - K, M * (N - K)]);
+    }
+    if (q.tag === 'X3') {
+      m = /^(\d) × (\d) 比 (\d) × (\d) 少（　）個 (\d)，(\d) × (\d) = (\d+)，(\d) × (\d) =（　）。$/.exec(t);
+      if (!m) return false;
+      M = +m[1]; N = +m[2]; K = +m[4];
+      return +m[3] === M && +m[5] === M && +m[6] === M && +m[7] === N && +m[9] === M && +m[10] === K && +m[8] === M * N &&
+        N >= 1 && K > N && q.a === M && q.b === N && sameArr(q.answers, [K - N, M * K]);
+    }
+    if (q.tag === 'X4') {
+      m = /^(\d(?: \+ \d)+) = (\d+)，是 (\d) 的（　）倍，用乘法算式記作（　）×（　）= (\d+)。$/.exec(t);
+      if (!m) return false;
+      var terms = m[1].split(' + ').map(Number), sum = terms.reduce(function (a, b) { return a + b; }, 0);
+      M = terms[0]; N = terms.length;
+      return terms.every(function (x) { return x === M; }) && +m[2] === sum && +m[4] === sum && +m[3] === M && M !== N &&
+        q.a === M && q.b === N && sameArr(q.answers, [N, M, N]);
+    }
+    return false;
+  }
   function checkQ(q, tags) {
     if (!q.ask || tags.indexOf(q.tag) < 0 || q.op !== '*') return false;
+    if (q.tag.charAt(0) === 'X') return checkX(q);
     var mn = readStatement(q.text);
     if (!mn || mn[0] !== q.a || mn[1] !== q.b) return false;                    // 題幹讀出來的被乘數、乘數要和出題一致
     if (q.a < 2 || q.a > 9 || q.b < 2 || q.b > 9 || q.a === q.b) return false;
+    if (q.tag === 'P') {                                                         // 兩格：[被乘數, 乘數]，與題幹讀出來的一致
+      return Array.isArray(q.answers) && q.answers.length === 2 && q.answers[0] === mn[0] && q.answers[1] === mn[1] && q.answer === null &&
+        q.text.indexOf('請寫出乘法算式「被乘數 × 乘數」：') > 0;
+    }
     if (q.answer !== (['M', 'EM', 'RM'].indexOf(q.tag) >= 0 ? q.a : q.b)) return false;   // 括號問的是被乘數（M、EM、RM）還是乘數；與出題程式分開寫
     var t = q.text;
     if (q.tag === 'M') return t.indexOf('被乘數是多少') >= 0;
@@ -1861,10 +1956,15 @@ body.playing { overflow: hidden; }
     return errs;
   }
 
-  function mk(id, title, subtitle, desc, tagCounts, kindKeys) {
+  function mk(id, title, subtitle, desc, tagCounts, kindKeys, noBalance) {
     var tags = [], allowed = Object.keys(tagCounts), expect = {};
     allowed.forEach(function (t) { expect[t] = tagCounts[t]; for (var i = 0; i < tagCounts[t]; i++) tags.push(t); });
-    var sample = function (tag, M, N, text, why) { return { a: M, op: '*', b: N, tag: tag, text: text, answer: ANSWER_IS_M[tag] ? M : N, ask: true }; };
+    var sample = function (tag, M, N, text) {
+      var o = { a: M, op: '*', b: N, tag: tag, text: text, ask: true };
+      if (tag === 'P') { o.answers = [M, N]; o.answer = null; } else o.answer = ANSWER_IS_M[tag] ? M : N;
+      return o;
+    };
+    var xs = function (tag, M, N, text, answers) { return { a: M, op: '*', b: N, tag: tag, text: text, ask: true, answers: answers, answer: null }; };
     return {
       id: id, title: title, subtitle: subtitle, count: COUNT, desc: desc,
       expectTags: expect, minDistinctAnswers: 5,
@@ -1872,12 +1972,12 @@ body.playing { overflow: hidden; }
         // 答案太集中（例如全是 2、3、4）就重出，讓一頁的數字有變化
         for (var t = 0; t < 100; t++) {
           var qs = makePage(rng, tags, kindKeys);
-          if (new Set(qs.map(function (q) { return q.answer; })).size >= 5) return qs;
+          if (new Set(qs.reduce(function (acc, q) { return acc.concat(q.answers || [q.answer]); }, [])).size >= 5) return qs;
         }
         throw new Error('被乘數與乘數：湊不出答案夠分散的一頁');
       },
       validate: function (q) { return checkQ(q, allowed); },
-      check: checkPage,
+      check: noBalance ? function () { return []; } : checkPage,
       selfTest: {
         good: [
           sample('M', 5, 7, '小軍口袋裡有 7 個 5 元。乘法算式「被乘數 × 乘數」，被乘數是多少？'),
@@ -1885,9 +1985,25 @@ body.playing { overflow: hidden; }
           sample('EM', 8, 4, '8 + 8 + 8 + 8。乘法算式：（　）× 4，括號裡要填多少？'),
           sample('EN', 4, 8, '4 的 8 倍。乘法算式：4 × （　），括號裡要填多少？'),
           sample('RN', 5, 6, '5 × 6 表示有（　）個 5，括號裡要填多少？'),
-          sample('RM', 5, 6, '5 × 6 表示有 6 個（　），括號裡要填多少？')
-        ].filter(function (q) { return allowed.indexOf(q.tag) >= 0; }),
+          sample('RM', 5, 6, '5 × 6 表示有 6 個（　），括號裡要填多少？'),
+          sample('P', 5, 7, '小軍口袋裡有 7 個 5 元。請寫出乘法算式「被乘數 × 乘數」：'),
+          sample('P', 4, 6, '二年甲班分成 6 組，每組 4 個人。請寫出乘法算式「被乘數 × 乘數」：')
+        ].concat([
+          xs('X1', 5, 6, '5 × 6 表示有（　）個 5，是 5 的（　）倍。', [6, 6]),
+          xs('X1', 4, 7, '4 × 7：4 的（　）倍，也就是（　）個 4。', [7, 7]),
+          xs('X2', 4, 4, '4 × 4 比 4 × 1 多（　）個 4，是多（　）。', [3, 12]),
+          xs('X3', 8, 4, '8 × 4 比 8 × 5 少（　）個 8，8 × 4 = 32，8 × 5 =（　）。', [1, 40]),
+          xs('X4', 5, 4, '5 + 5 + 5 + 5 = 20，是 5 的（　）倍，用乘法算式記作（　）×（　）= 20。', [4, 5, 4])
+        ]).filter(function (q) { return allowed.indexOf(q.tag) >= 0; }),
         bad: [
+          xs('X1', 5, 6, '5 × 6 表示有（　）個 5，是 5 的（　）倍。', [5, 6]),                                   // 空格答案填成被乘數
+          xs('X2', 4, 4, '4 × 4 比 4 × 1 多（　）個 4，是多（　）。', [3, 13]),                                  // 差的數量算錯
+          xs('X3', 8, 4, '8 × 4 比 8 × 5 少（　）個 8，8 × 4 = 32，8 × 5 =（　）。', [2, 40]),                   // 少幾個算錯
+          xs('X3', 8, 4, '8 × 4 比 8 × 5 少（　）個 8，8 × 4 = 30，8 × 5 =（　）。', [1, 40]),                   // 題幹的積與算式不符
+          xs('X4', 5, 4, '5 + 5 + 5 + 5 = 20，是 5 的（　）倍，用乘法算式記作（　）×（　）= 20。', [4, 4, 5]),   // 乘法算式兩格填反
+          xs('X4', 5, 4, '5 + 5 + 5 + 4 = 20，是 5 的（　）倍，用乘法算式記作（　）×（　）= 20。', [4, 5, 4]),   // 連加的數字不全相同
+          (function () { var q = sample('P', 5, 7, '小軍口袋裡有 7 個 5 元。請寫出乘法算式「被乘數 × 乘數」：'); q.answers = [7, 5]; return q; })(),   // 兩格填反（寫成 7 × 5）
+          (function () { var q = sample('P', 7, 5, '小軍口袋裡有 7 個 5 元。請寫出乘法算式「被乘數 × 乘數」：'); return q; })(),                  // a、b 與題幹不符
           (function () { var q = sample(allowed[0], 5, 7, '小軍口袋裡有 7 個 5 元。乘法算式「被乘數 × 乘數」，被乘數是多少？'); q.tag = allowed[0]; q.answer = 7; return q; })(),   // 答案寫成乘數
           (function () { var q = sample(allowed[0], 7, 5, '小軍口袋裡有 7 個 5 元。乘法算式「被乘數 × 乘數」，被乘數是多少？'); return q; })(),                       // a、b 寫反
           (function () { var q = sample(allowed[0], 5, 5, '5 個 5。乘法算式「被乘數 × 乘數」，被乘數是多少？'); return q; })(),                                    // 被乘數等於乘數
@@ -1907,11 +2023,21 @@ body.playing { overflow: hidden; }
     grade: '二年級・乘法',
     tip: '先找「每一份」是多少，那個數字就是被乘數；再找「有幾份」，那個數字是乘數。',
     pages: [
-      mk('p1', '第 1 頁', '幾個幾', '看「幾個幾」：' + RULE + '這一頁問被乘數或乘數是多少。', { M: 5, N: 5 }, ['g']),
+      mk('p1', '第 1 頁', '幾個幾與幾倍', '看「幾個幾」「幾的幾倍」：' + RULE + '例：4 的 5 倍 → 4 × 5。這一頁問被乘數或乘數是多少。', { M: 5, N: 5 }, ['g', 'b']),
       mk('p2', '第 2 頁', '每份與份數', '生活情境：「每…有…共…」與「分成幾組，每組…」。' + RULE, { M: 5, N: 5 }, ['s']),
       mk('p3', '第 3 頁', '幾倍與連加', '「M 的 N 倍」與連加（8 + 8 + 8 + 8 是 4 個 8）。' + RULE, { M: 5, N: 5 }, ['b', 'a']),
       mk('p4', '第 4 頁', '填算式', '把算式的括號補起來：（　）× 7 或 5 × （　）。' + RULE, { EM: 5, EN: 5 }, ['g', 's', 'b', 'a']),
-      mk('p5', '第 5 頁', '綜合', '全部題型一起練。' + RULE, { M: 2, N: 2, EM: 2, EN: 2, RM: 1, RN: 1 }, ['g', 's', 'b', 'a'])
+      mk('p5', '第 5 頁', '綜合', '全部題型一起練。' + RULE, { M: 2, N: 2, EM: 2, EN: 2, RM: 1, RN: 1 }, ['g', 's', 'b', 'a']),
+      // 第 6～9 頁：不給提示，自己看國字判斷，兩個空格依序填「被乘數」和「乘數」
+      mk('p6', '第 6 頁', '兩格・幾個幾倍', '自己判斷（含「幾的幾倍」）：先填被乘數，再填乘數（（　）×（　））。' + RULE, { P: 10 }, ['g', 'b']),
+      mk('p7', '第 7 頁', '兩格・每份份數', '自己判斷：「每…有…共…」「分成幾組，每組…」。先填被乘數，再填乘數。' + RULE, { P: 10 }, ['s']),
+      mk('p8', '第 8 頁', '兩格・倍與連加', '自己判斷：「M 的 N 倍」與連加。先填被乘數，再填乘數。' + RULE, { P: 10 }, ['b', 'a']),
+      mk('p9', '第 9 頁', '兩格・綜合', '全部說法混在一起，自己判斷誰是被乘數、誰是乘數。' + RULE, { P: 10 }, ['g', 's', 'b', 'a']),
+      // 第 10～13 頁：看算式填空（仿課本進階挑戰題），空格就在句子裡，每格各自判分，整題都對才算對
+      mk('p10', '第 10 頁', '算式・幾個幾幾倍', '看乘法算式，填「有幾個幾」和「是幾的幾倍」。例：5 × 6 表示有 6 個 5，是 5 的 6 倍。', { X1: 10 }, [], true),
+      mk('p11', '第 11 頁', '算式・多與少', '比較兩個乘法算式，填「多（少）幾個幾」。例：4 × 4 比 4 × 1 多 3 個 4，多了 4 × 3 = 12。', { X2: 5, X3: 5 }, [], true),
+      mk('p12', '第 12 頁', '算式・連加與倍', '連加算式變成乘法：5 + 5 + 5 + 5 = 20，是 5 的 4 倍，記作 5 × 4 = 20。', { X4: 10 }, [], true),
+      mk('p13', '第 13 頁', '算式・綜合', '看算式填空的各種題型一起練。', { X1: 3, X2: 2, X3: 2, X4: 3 }, [], true)
     ]
   });
 })();
@@ -2077,15 +2203,23 @@ body.playing { overflow: hidden; }
   function renderGrid() {
     var g = $('grid');
     g.innerHTML = '';
+    S.fields = [];     // 所有要輸入的格子（一題可能有兩格），數字鍵盤依這個順序移動
+    var INP = '<input class="ans" type="text" inputmode="none" readonly autocomplete="off" disabled>';
     S.qs.forEach(function (q, i) {
-      var li = document.createElement('li');
+      var li = document.createElement('li'), many = !!q.answers;
+      // 題幹裡的（　）數量剛好等於答案數量：空格直接放在句子裡（inline）；否則空格放在題幹下面一列「（　）×（　）」
+      var inline = many && q.text.split('（　）').length - 1 === q.answers.length;
       li.className = 'q';
-      li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span><span class="expr' + (q.ask ? ' ask' : '') + '">' + q.text + (q.ask ? '' : ' =') + '</span>' +
-        '<input class="ans" type="text" inputmode="none" readonly autocomplete="off" disabled>' +
+      var expr = inline ? q.text.split('（　）').join(INP.replace('class="ans"', 'class="ans inl"')) : q.text + (q.ask ? '' : ' =');
+      li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span><span class="expr' + (q.ask ? ' ask' : '') + (inline ? ' inline' : '') + '">' + expr + '</span>' +
+        (many && !inline ? '<span class="pairrow">' + INP + '<span class="times" aria-hidden="true">×</span>' + INP + '</span>' : (many ? '' : INP)) +
         '<span class="fb"></span>';
-      var inp = li.querySelector('input');
-      inp.id = 'ans' + i;
-      inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + q.text + (q.ask ? '' : ' 等於'));
+      var inps = li.querySelectorAll('input');
+      Array.prototype.forEach.call(inps, function (inp, j) {
+        inp.id = 'ans' + i + (j ? String.fromCharCode(97 + j) : '');   // ans3, ans3b, ans3c, ans3d
+        inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題' + (many ? (inline ? ' 第 ' + (j + 1) + ' 個空格' : (j ? ' 第二格（乘數）' : ' 第一格（被乘數）')) : ' ' + q.text + (q.ask ? '' : ' 等於')));
+        S.fields.push({ q: i, id: inp.id, ans: many ? q.answers[j] : q.answer });
+      });
       g.appendChild(li);
     });
     g.classList.toggle('locked', S.phase === 'ready');
@@ -2164,7 +2298,9 @@ body.playing { overflow: hidden; }
     var inputs = Array.prototype.slice.call(document.querySelectorAll('#grid input'));
     var blanks = inputs.filter(function (el) { return el.value.trim() === ''; });
     if (blanks.length) {
-      $('hint').textContent = '還有 ' + blanks.length + ' 題沒寫，寫完再交卷。';
+      var open = {};
+      S.fields.forEach(function (f, k) { if (inputs[k].value.trim() === '') open[f.q] = 1; });
+      $('hint').textContent = '還有 ' + Object.keys(open).length + ' 題沒寫完，寫完再交卷。';
       select(inputs.indexOf(blanks[0]), true);
       return;
     }
@@ -2172,12 +2308,17 @@ body.playing { overflow: hidden; }
     stopTimer();
     var correct = 0;
     var cards = document.querySelectorAll('#grid .q');
+    var okQ = S.qs.map(function () { return true; });
+    S.fields.forEach(function (f, k) {
+      var good = Number(inputs[k].value) === f.ans;
+      inputs[k].disabled = true;
+      if (!good) { okQ[f.q] = false; inputs[k].classList.add('bad'); }
+    });
     S.qs.forEach(function (q, i) {
-      var ok = Number(inputs[i].value) === q.answer;
+      var ok = okQ[i];
       if (ok) correct++;
-      inputs[i].disabled = true;
       cards[i].classList.add(ok ? 'ok' : 'ng');
-      cards[i].querySelector('.fb').textContent = ok ? '✓ 答對了' : '✗ 答案是 ' + q.answer + (q.why ? '。' + q.why : '');
+      cards[i].querySelector('.fb').textContent = ok ? '✓ 答對了' : '✗ 答案是 ' + (q.answers ? q.answers.join(q.tag === 'P' ? ' × ' : '、') : q.answer) + (q.why ? '。' + q.why : '');
     });
     var n = S.qs.length, allOk = correct === n;
     var medal = C.rewardFor(S.R, allOk, S.elapsed);
@@ -2407,18 +2548,20 @@ body.playing { overflow: hidden; }
   window.addEventListener('resize', updateDock);
 
   // 選定要作答的題目。replace 為真時，下一個輸入的數字會取代原本的答案
+  // i 是「格子」的編號（S.fields 的順序），一題有兩格時，兩格各自是一個編號
   function select(i, replace, noScroll) {
-    var cs = cards();
-    if (i < 0 || i >= cs.length) return;
+    var cs = cards(), f = S.fields[i];
+    if (!f) return;
     S.cur = i; S.replace = !!replace;
-    for (var k = 0; k < cs.length; k++) cs[k].classList.toggle('cur', k === i);
-    $('padNext').textContent = i === cs.length - 1 ? '交卷' : '下一題';
-    if (!noScroll) cs[i].scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
+    for (var k = 0; k < cs.length; k++) cs[k].classList.toggle('cur', k === f.q);
+    Array.prototype.forEach.call(document.querySelectorAll('#grid .ans'), function (el) { el.classList.toggle('on', el.id === f.id); });
+    $('padNext').textContent = i === S.fields.length - 1 ? '交卷' : '下一題';
+    if (!noScroll) cs[f.q].scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
   }
 
   function pressDigit(d) {
     if (S.phase !== 'running') return;
-    var el = $('ans' + S.cur), q = S.qs[S.cur];
+    var f = S.fields[S.cur], el = $(f.id);
     var v = S.replace ? '' : el.value;
     S.replace = false;
     if (v.length >= 3) return;
@@ -2426,19 +2569,19 @@ body.playing { overflow: hidden; }
     el.value = v;
     $('hint').textContent = '';
     // 打滿正確答案的位數就自動跳下一題；最後一題停在原地，等學生按「交卷」
-    if (v.length >= String(q.answer).length && S.cur < S.qs.length - 1) select(S.cur + 1, true);
+    if (v.length >= String(f.ans).length && S.cur < S.fields.length - 1) select(S.cur + 1, true);
   }
 
   function pressBack() {
     if (S.phase !== 'running') return;
-    var el = $('ans' + S.cur);
-    if (el.value === '') { if (S.cur > 0) select(S.cur - 1, true); return; }   // 空白格按刪除，回上一題
+    var el = $(S.fields[S.cur].id);
+    if (el.value === '') { if (S.cur > 0) select(S.cur - 1, true); return; }   // 空白格按刪除，回上一格
     if (S.replace) { el.value = ''; S.replace = false; } else el.value = el.value.slice(0, -1);
   }
 
   function pressNext() {
     if (S.phase !== 'running') return;
-    if (S.cur === S.qs.length - 1) submit(); else select(S.cur + 1, true);
+    if (S.cur === S.fields.length - 1) submit(); else select(S.cur + 1, true);
   }
 
   $('pad').addEventListener('click', function (e) {
@@ -2451,8 +2594,11 @@ body.playing { overflow: hidden; }
   $('grid').addEventListener('click', function (e) {
     if (S.phase !== 'running') return;
     var li = e.target.closest('.q');
-    var i = li ? Array.prototype.indexOf.call(cards(), li) : -1;
-    if (i >= 0) select(i, true);
+    if (!li) return;
+    var qi = Array.prototype.indexOf.call(cards(), li), k = -1;
+    if (e.target.id) k = S.fields.findIndex(function (f) { return f.id === e.target.id; });     // 點到哪一格就選哪一格
+    if (k < 0) k = S.fields.findIndex(function (f) { return f.q === qi; });                    // 點到題卡其他地方：選這題第一格
+    if (k >= 0) select(k, true);
   });
   // 外接實體鍵盤
   document.addEventListener('keydown', function (e) {
