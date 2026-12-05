@@ -315,6 +315,23 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 .nbempty { padding: 18px; text-align: center; color: var(--muted); }
 .nbnote { font-weight: 700; color: var(--bad); }
 
+/* 注音：字的右側直排（注音由 zhuyin.js 放在 data-zy／data-zt，這裡用 ::after／::before 畫出來，textContent 不變） */
+.zyw { display: inline-flex; align-items: center; margin-right: .06em; }
+.zyw::after {
+  content: attr(data-zy); order: 2; white-space: pre; text-align: center;
+  font-size: max(.42em, 9px); line-height: 1.02; font-weight: 500; margin-left: .1em; letter-spacing: 0;
+}
+.zyw[data-zt]::before {                 /* 二、三、四聲符號：在注音右邊、垂直置中 */
+  content: attr(data-zt); order: 3;
+  font-size: max(.42em, 9px); line-height: 1; margin-left: .02em; font-weight: 500;
+}
+/* 開了注音：行距拉開，注音才不會互相壓到；按鈕、標籤內的字也一樣 */
+body.zy-on .wrap { line-height: 1.7; }
+body.zy-on .expr.ask { line-height: 2.5; }
+body.zy-on .chip, body.zy-on .btn, body.zy-on .tab, body.zy-on .tiers li { line-height: 1.5; }
+body.zy-on .no, body.zy-on .logstats dt, body.zy-on .stats dt { line-height: 1.6; }
+#btnZy[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
 /* 獎勵遊戲「糖果消消樂」：全螢幕遊戲層、HUD、盤面、糖果、特殊糖果、動畫 */
 body.playing { overflow: hidden; }
 .overlay {
@@ -446,6 +463,7 @@ body.playing { overflow: hidden; }
       </div>
       <div class="topacts">
         <button type="button" class="bank" id="btnBank" hidden>去玩遊戲 <b id="bankTime">0:00</b></button>
+        <button type="button" class="btn" id="btnZy" aria-pressed="false" hidden>注音</button>
         <button type="button" class="btn" id="btnNb" hidden>錯題本<span class="nbbadge" id="nbCount" hidden></span></button>
         <button type="button" class="btn" id="btnLog">我的紀錄</button>
       </div>
@@ -468,7 +486,7 @@ body.playing { overflow: hidden; }
   <ul class="tiers" id="tiers" aria-label="獎勵說明"></ul>
 
   <section class="clockrow" aria-label="計時">
-    <div class="clock" id="clock">0.0 秒</div>
+    <div class="clock" id="clock" data-nozy>0.0 秒</div>
     <button type="button" class="btn primary" id="btnStart">開始作答</button>
     <button type="button" class="btn primary" id="btnSubmit" hidden>交卷</button>
     <div class="meter" id="meter"><div id="meterFill"></div></div>
@@ -912,6 +930,147 @@ body.playing { overflow: hidden; }
   store.clearAll = function () { var prefs = data.prefs, nb = data.nb; data = { log: [], bank: 0, level: 1, prefs: prefs, nb: nb }; save(); };
 
   g.MathStore = store;
+})(globalThis);
+
+/* zhuyin.js — 注音（ㄅㄆㄇ）標註
+ *
+ * 給「國字＋注音」的版面用：把畫面上的國字加上注音（字的右側直排，輕聲點在最上面，二～四聲符號在注音右邊）。
+ * 做法：每個有注音的字包成 <span class="zyw" data-zy="ㄗ" data-zt="ˋ">字</span>，注音由 CSS 的 ::after／::before 畫出來，
+ * 所以元素的 textContent 還是原本的國字，程式用文字判斷題目、測試用 innerText 讀畫面都不受影響。
+ *
+ * 字典只收這個 APP 乘法單元用到的字（約 300 字）。沒收的字就不標，verify 會檢查乘法單元的每個字都有收。
+ * 破音字：預設讀音寫在 DICT；需要看上下文的寫在 WORDS（詞語 → 逐字注音），「一」「不」另外依後一字的聲調變調（課本也這樣標）。
+ */
+(function (g) {
+  'use strict';
+
+  // 單字預設讀音（教育部國語辭典、台灣課本常見讀法）
+  var DATA =
+    '一ㄧ 三ㄙㄢ 上ㄕㄤˋ 下ㄒㄧㄚˋ 不ㄅㄨˋ 且ㄑㄧㄝˇ 之ㄓ 乘ㄔㄥˊ 九ㄐㄧㄡˇ 也ㄧㄝˇ 了ㄌㄜ˙ 二ㄦˋ 五ㄨˇ 些ㄒㄧㄝ 交ㄐㄧㄠ 人ㄖㄣˊ 什ㄕㄣˊ 今ㄐㄧㄣ 以ㄧˇ ' +
+    '份ㄈㄣˋ 位ㄨㄟˋ 住ㄓㄨˋ 作ㄗㄨㄛˋ 你ㄋㄧˇ 佳ㄐㄧㄚ 來ㄌㄞˊ 例ㄌㄧˋ 依ㄧ 保ㄅㄠˇ 個ㄍㄜ˙ 倍ㄅㄟˋ 做ㄗㄨㄛˋ 傳ㄔㄨㄢˊ 元ㄩㄢˊ 先ㄒㄧㄢ 入ㄖㄨˋ 內ㄋㄟˋ 全ㄑㄩㄢˊ 兩ㄌㄧㄤˇ ' +
+    '公ㄍㄨㄥ 六ㄌㄧㄡˋ 共ㄍㄨㄥˋ 再ㄗㄞˋ 出ㄔㄨ 分ㄈㄣ 判ㄆㄢˋ 刪ㄕㄢ 到ㄉㄠˋ 刷ㄕㄨㄚ 前ㄑㄧㄢˊ 加ㄐㄧㄚ 動ㄉㄨㄥˋ 勵ㄌㄧˋ 卡ㄎㄚˇ 卷ㄐㄩㄢˋ 厲ㄌㄧˋ 去ㄑㄩˋ 口ㄎㄡˇ ' +
+    '只ㄓˇ 可ㄎㄜˇ 各ㄍㄜˋ 合ㄏㄜˊ 同ㄊㄨㄥˊ 吧ㄅㄚ˙ 含ㄏㄢˊ 和ㄏㄜˊ 哪ㄋㄚˇ 唱ㄔㄤˋ 問ㄨㄣˋ 啟ㄑㄧˇ 喔ㄛ˙ 喜ㄒㄧˇ 單ㄉㄢ 四ㄙˋ 回ㄏㄨㄟˊ 國ㄍㄨㄛˊ 在ㄗㄞˋ 均ㄐㄩㄣ ' +
+    '型ㄒㄧㄥˊ 填ㄊㄧㄢˊ 境ㄐㄧㄥˋ 多ㄉㄨㄛ 夠ㄍㄡˋ 大ㄉㄚˋ 天ㄊㄧㄢ 太ㄊㄞˋ 失ㄕ 好ㄏㄠˇ 始ㄕˇ 子ㄗˇ 字ㄗˋ 存ㄘㄨㄣˊ 學ㄒㄩㄝˊ 完ㄨㄢˊ 定ㄉㄧㄥˋ 害ㄏㄞˋ 寫ㄒㄧㄝˇ ' +
+    '對ㄉㄨㄟˋ 小ㄒㄧㄠˇ 少ㄕㄠˇ 就ㄐㄧㄡˋ 己ㄐㄧˇ 已ㄧˇ 師ㄕ 常ㄔㄤˊ 幣ㄅㄧˋ 平ㄆㄧㄥˊ 年ㄋㄧㄢˊ 幾ㄐㄧˇ 座ㄗㄨㄛˋ 式ㄕˋ 彈ㄉㄢˋ 彩ㄘㄞˇ 待ㄉㄞˋ 後ㄏㄡˋ 得ㄉㄜˊ ' +
+    '從ㄘㄨㄥˊ 快ㄎㄨㄞˋ 怎ㄗㄣˇ 恭ㄍㄨㄥ 情ㄑㄧㄥˊ 想ㄒㄧㄤˇ 慢ㄇㄢˋ 應ㄧㄥ 成ㄔㄥˊ 我ㄨㄛˇ 或ㄏㄨㄛˋ 戰ㄓㄢˋ 戲ㄒㄧˋ 所ㄙㄨㄛˇ 手ㄕㄡˇ 才ㄘㄞˊ 批ㄆㄧ 找ㄓㄠˇ 把ㄅㄚˇ ' +
+    '括ㄍㄨㄚˋ 拿ㄋㄚˊ 持ㄔˊ 指ㄓˇ 按ㄢˋ 挑ㄊㄧㄠˇ 排ㄆㄞˊ 提ㄊㄧˊ 換ㄏㄨㄢˋ 擇ㄗㄜˊ 放ㄈㄤˋ 敗ㄅㄞˋ 散ㄙㄢˇ 數ㄕㄨˋ 新ㄒㄧㄣ 斷ㄉㄨㄢˋ 於ㄩˊ 旁ㄆㄤˊ 日ㄖˋ 明ㄇㄧㄥˊ ' +
+    '是ㄕˋ 時ㄕˊ 曆ㄌㄧˋ 更ㄍㄥˋ 最ㄗㄨㄟˋ 會ㄏㄨㄟˋ 月ㄩㄝˋ 有ㄧㄡˇ 本ㄅㄣˇ 束ㄕㄨˋ 杯ㄅㄟ 果ㄍㄨㄛˇ 格ㄍㄜˊ 案ㄢˋ 條ㄊㄧㄠˊ 業ㄧㄝˋ 樂ㄌㄜˋ 標ㄅㄧㄠ 橘ㄐㄩˊ 次ㄘˋ ' +
+    '正ㄓㄥˋ 步ㄅㄨˋ 每ㄇㄟˇ 比ㄅㄧˇ 沒ㄇㄟˊ 法ㄈㄚˇ 活ㄏㄨㄛˊ 消ㄒㄧㄠ 混ㄏㄨㄣˋ 清ㄑㄧㄥ 湊ㄘㄡˋ 滑ㄏㄨㄚˊ 炸ㄓㄚˋ 為ㄨㄟˊ 無ㄨˊ 熟ㄕㄨˊ 爆ㄅㄠˋ 牌ㄆㄞˊ 獎ㄐㄧㄤˇ ' +
+    '獲ㄏㄨㄛˋ 玩ㄨㄢˊ 珠ㄓㄨ 班ㄅㄢ 現ㄒㄧㄢˋ 生ㄕㄥ 用ㄩㄥˋ 甲ㄐㄧㄚˇ 畢ㄅㄧˋ 的ㄉㄜ˙ 盒ㄏㄜˊ 盤ㄆㄢˊ 目ㄇㄨˋ 直ㄓˊ 相ㄒㄧㄤ 看ㄎㄢˋ 真ㄓㄣ 短ㄉㄨㄢˇ 硬ㄧㄥˋ ' +
+    '確ㄑㄩㄝˋ 示ㄕˋ 秒ㄇㄧㄠˇ 種ㄓㄨㄥˇ 積ㄐㄧ 空ㄎㄨㄥ 第ㄉㄧˋ 筆ㄅㄧˇ 等ㄉㄥˇ 答ㄉㄚˊ 算ㄙㄨㄢˋ 篩ㄕㄞ 糖ㄊㄤˊ 紀ㄐㄧˋ 紅ㄏㄨㄥˊ 級ㄐㄧˊ 累ㄌㄟˇ 組ㄗㄨˇ 結ㄐㄧㄝˊ ' +
+    '經ㄐㄧㄥ 綜ㄗㄨㄥ 線ㄒㄧㄢˋ 練ㄌㄧㄢˋ 總ㄗㄨㄥˇ 繩ㄕㄥˊ 繼ㄐㄧˋ 續ㄒㄩˋ 美ㄇㄟˇ 習ㄒㄧˊ 能ㄋㄥˊ 自ㄗˋ 至ㄓˋ 與ㄩˇ 色ㄙㄜˋ 號ㄏㄠˋ 虹ㄏㄨㄥˊ 表ㄅㄧㄠˇ 袋ㄉㄞˋ ' +
+    '被ㄅㄟˋ 補ㄅㄨˇ 裝ㄓㄨㄤ 裡ㄌㄧˇ 複ㄈㄨˋ 要ㄧㄠˋ 計ㄐㄧˋ 記ㄐㄧˋ 設ㄕㄜˋ 說ㄕㄨㄛ 誰ㄕㄟˊ 請ㄑㄧㄥˇ 變ㄅㄧㄢˋ 買ㄇㄞˇ 起ㄑㄧˇ 超ㄔㄠ 越ㄩㄝˋ 軍ㄐㄩㄣ 較ㄐㄧㄠˋ ' +
+    '近ㄐㄧㄣˋ 這ㄓㄜˋ 連ㄌㄧㄢˊ 進ㄐㄧㄣˋ 遊ㄧㄡˊ 過ㄍㄨㄛˋ 達ㄉㄚˊ 選ㄒㄩㄢˇ 還ㄏㄞˊ 邊ㄅㄧㄢ 那ㄋㄚˋ 部ㄅㄨˋ 鄰ㄌㄧㄣˊ 醒ㄒㄧㄥˇ 重ㄔㄨㄥˊ 金ㄐㄧㄣ 銀ㄧㄣˊ 銅ㄊㄨㄥˊ ' +
+    '錄ㄌㄨˋ 錯ㄘㄨㄛˋ 鍵ㄐㄧㄢˋ 鐘ㄓㄨㄥ 長ㄔㄤˊ 閉ㄅㄧˋ 開ㄎㄞ 間ㄐㄧㄢ 闖ㄔㄨㄤˇ 關ㄍㄨㄢ 除ㄔㄨˊ 難ㄋㄢˊ 需ㄒㄩ 頁ㄧㄝˋ 頭ㄊㄡˊ 顆ㄎㄜ 題ㄊㄧˊ 高ㄍㄠ 麼ㄇㄜ˙ 點ㄉㄧㄢˇ ' +
+    '借ㄐㄧㄝˋ 減ㄐㄧㄢˇ 注ㄓㄨˋ 音ㄧㄣ';
+
+  // 看上下文才讀得對的詞：詞語 → 每個字的注音（空白隔開）
+  var WORD_DATA = {
+    '為什麼': 'ㄨㄟˋ ㄕㄣˊ ㄇㄜ˙',
+    '繩子': 'ㄕㄥˊ ㄗ˙', '盤子': 'ㄆㄢˊ ㄗ˙', '袋子': 'ㄉㄞˋ ㄗ˙', '孩子': 'ㄏㄞˊ ㄗ˙', '桌子': 'ㄓㄨㄛ ㄗ˙'
+  };
+
+  var DICT = {}, WORDS = {}, MAXW = 1;
+  DATA.split(' ').forEach(function (e) { if (e) DICT[e.charAt(0)] = e.slice(1); });
+  Object.keys(WORD_DATA).forEach(function (w) { WORDS[w] = WORD_DATA[w].split(' '); if (w.length > MAXW) MAXW = w.length; });
+
+  var HAN = /[一-鿿]/;
+  function toneOf(zy) { var t = zy.charAt(zy.length - 1); return t === 'ˊ' ? 2 : t === 'ˇ' ? 3 : t === 'ˋ' ? 4 : t === '˙' ? 5 : 1; }
+
+  // 一個字串 → 每個字一個注音（沒有就是 null）。「一」「不」依後一字變調。
+  function readings(text) {
+    var cs = Array.from(text), out = cs.map(function (c) { return DICT[c] || null; }), i, w, len;
+    for (i = 0; i < cs.length; i++) {          // 詞語優先
+      for (len = Math.min(MAXW, cs.length - i); len >= 2; len--) {
+        w = cs.slice(i, i + len).join('');
+        if (WORDS[w]) { for (var k = 0; k < len; k++) out[i + k] = WORDS[w][k]; i += len - 1; break; }
+      }
+    }
+    for (i = 0; i < cs.length; i++) {          // 變調：一、不
+      if (cs[i] !== '一' && cs[i] !== '不') continue;
+      var next = out[i + 1];
+      if (!next) continue;                     // 後面不是國字（數字、標點）：維持本調
+      var t = toneOf(next);
+      if (cs[i] === '不') out[i] = t === 4 ? 'ㄅㄨˊ' : 'ㄅㄨˋ';
+      else if (cs[i - 1] === '第') out[i] = 'ㄧ';                    // 第一：序數不變調
+      else out[i] = t === 4 || t === 5 ? 'ㄧˊ' : 'ㄧˋ';
+    }
+    return out;
+  }
+
+  // 一個注音 → { letters: 'ㄉ\nㄜ'（逐字換行，輕聲點放最上面）, tone: 'ˊ'|'ˇ'|'ˋ'|'' }
+  function parts(zy) {
+    var t = zy.charAt(zy.length - 1), mark = 'ˊˇˋ˙'.indexOf(t) >= 0 ? t : '', body = mark ? zy.slice(0, -1) : zy;
+    var letters = Array.from(body).join('\n');
+    if (mark === '˙') return { letters: '˙\n' + letters, tone: '' };
+    return { letters: letters, tone: mark };
+  }
+
+  /* ---------- 以下是 DOM 部分（只在瀏覽器執行）---------- */
+  var CLS = 'zyw', observer = null, roots = [];
+
+  function skip(node) {
+    for (var p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) {
+      if (p.classList.contains(CLS) || p.hasAttribute('data-nozy')) return true;
+      var tag = p.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'OPTION') return true;
+    }
+    return false;
+  }
+  function wrapTextNode(node) {
+    var text = node.nodeValue;
+    if (!HAN.test(text) || skip(node)) return;
+    var cs = Array.from(text), rd = readings(text), frag = document.createDocumentFragment(), buf = '';
+    cs.forEach(function (c, i) {
+      if (!rd[i]) { buf += c; return; }
+      if (buf) { frag.appendChild(document.createTextNode(buf)); buf = ''; }
+      var p = parts(rd[i]), s = document.createElement('span');
+      s.className = CLS; s.setAttribute('data-zy', p.letters);
+      if (p.tone) s.setAttribute('data-zt', p.tone);
+      s.textContent = c;
+      frag.appendChild(s);
+    });
+    if (buf) frag.appendChild(document.createTextNode(buf));
+    node.parentNode.replaceChild(frag, node);
+  }
+  function annotate(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+    while ((n = walker.nextNode())) list.push(n);
+    list.forEach(wrapTextNode);
+  }
+  function unwrap(root) {
+    Array.prototype.slice.call(root.querySelectorAll('.' + CLS)).forEach(function (s) { s.parentNode.replaceChild(document.createTextNode(s.textContent), s); });
+    root.normalize();
+  }
+  function onMutations(list) {
+    observer.disconnect();
+    list.forEach(function (m) {
+      if (m.type === 'characterData') { if (m.target.parentNode) wrapTextNode(m.target); return; }
+      Array.prototype.forEach.call(m.addedNodes, function (n) {
+        if (n.nodeType === 3) { if (n.parentNode) wrapTextNode(n); }
+        else if (n.nodeType === 1 && !(n.classList && n.classList.contains(CLS)) && !skip(n)) annotate(n);
+      });
+    });
+    observe();
+  }
+  function observe() { roots.forEach(function (r) { observer.observe(r, { childList: true, subtree: true, characterData: true }); }); }
+
+  // 開啟：替 roots 內現有和之後出現的國字標注音
+  function enable(rootEls) {
+    disable();
+    roots = rootEls.filter(Boolean);
+    roots.forEach(annotate);
+    observer = new MutationObserver(onMutations);
+    observe();
+  }
+  // 關閉：拿掉注音，文字還原
+  function disable() {
+    if (observer) { observer.disconnect(); observer = null; }
+    roots.forEach(unwrap);
+    roots = [];
+  }
+
+  g.MathZhuyin = { readings: readings, parts: parts, has: function (c) { return !!DICT[c]; }, enable: enable, disable: disable, isOn: function () { return !!observer; } };
 })(globalThis);
 
 /* game.js — 獎勵遊戲「糖果消消樂」
@@ -1807,6 +1966,7 @@ body.playing { overflow: hidden; }
     id: 'times-table',
     title: '九九乘法',
     mistakes: true,          // 答錯的題目放進錯題本
+    zhuyin: true,            // 畫面上的國字加注音（可關）
     grade: '二年級・九九乘法',
     tip: '想一想這個乘法表怎麼唱：幾個幾相加，或從前一題的答案再加上去。',
     pages: [page]
@@ -2091,6 +2251,7 @@ body.playing { overflow: hidden; }
     id: 'mul-roles',
     title: '被乘數與乘數',
     mistakes: true,          // 答錯的題目放進錯題本
+    zhuyin: true,            // 畫面上的國字加注音（可關）
     grade: '二年級・乘法',
     tip: '先找「每一份」是多少，那個數字就是被乘數；再找「有幾份」，那個數字是乘數。',
     pages: [
@@ -2121,7 +2282,7 @@ body.playing { overflow: hidden; }
   var C = MathCore, mods = C.modules;
   var $ = function (id) { return document.getElementById(id); };
   // 「錯題練習」：不在單元選單裡，從錯題本進入；題目就是錯題本裡存的題目
-  var REVIEW = { id: 'review', title: '錯題練習', grade: '二年級・乘法', tip: '回頭看看紅色題卡上的說明，再做一次。', pages: [{ id: 'p1', title: '錯題練習' }] };
+  var REVIEW = { id: 'review', title: '錯題練習', grade: '二年級・乘法', tip: '回頭看看紅色題卡上的說明，再做一次。', pages: [{ id: 'p1', title: '錯題練習' }], zhuyin: true };
   var S = { mod: mods[0], page: mods[0].pages[0], qs: [], phase: 'ready', t0: 0, timer: null, elapsed: 0, cur: 0, replace: true, cfg: {}, R: null };
 
   function fmt(s) { return s.toFixed(1); }
@@ -2131,6 +2292,23 @@ body.playing { overflow: hidden; }
   function playText(sec) { sec = Math.round(sec); return sec < 60 ? sec + ' 秒' : Math.floor(sec / 60) + ' 分' + (sec % 60 ? ' ' + sec % 60 + ' 秒' : ''); }
   var AUTO_MIN = 60;   // 存摺累積到這麼多秒，達標後才自動進入遊戲；不夠就先存著
   var Store = MathStore, tierClass = function (i) { return 't' + Math.min(i, 2); };
+
+  /* ---------- 注音 ----------
+   * 有 zhuyin 旗標的單元（乘法）預設開注音，標題列的「注音」鍵可以開關，選擇記在這台裝置。
+   * 注音只標在主畫面、我的紀錄、錯題本；遊戲畫面不標。 */
+  function zyRoots() { return [document.querySelector('.wrap'), $('logOverlay'), $('nbOverlay')]; }
+  function applyZy() {
+    var has = !!S.mod.zhuyin, want = has && Store.getPref('zhuyin') !== false;
+    $('btnZy').hidden = !has;
+    $('btnZy').setAttribute('aria-pressed', String(want));
+    document.body.classList.toggle('zy-on', want);
+    if (want && !MathZhuyin.isOn()) MathZhuyin.enable(zyRoots());
+    else if (!want && MathZhuyin.isOn()) MathZhuyin.disable();
+  }
+  $('btnZy').addEventListener('click', function () {
+    Store.setPref('zhuyin', Store.getPref('zhuyin') === false);      // 目前關著就打開，開著就關掉
+    applyZy();
+  });
 
   /* ---------- 自選設定（例如九九乘法的乘法表、題數、完成秒數）---------- */
   // 紀錄用的頁面代號：沒有設定的頁面就是 page.id；有設定的頁面再加上設定分類，最佳時間才不會跨設定比較
@@ -2326,6 +2504,7 @@ body.playing { overflow: hidden; }
     var best = S.R.rewards[0];
     $('clockNote').textContent = '全部答對、' + S.R.timeLimit + ' 秒內交卷，就能玩「作答時間的 1/5」的遊戲。';
     renderStats(); renderTiers(); renderGrid(); renderControls();
+    applyZy();
   }
 
   function newSet() {
@@ -2351,12 +2530,11 @@ body.playing { overflow: hidden; }
     $('clock').textContent = fmt(S.elapsed) + ' 秒';
     $('meterFill').style.width = Math.min(S.elapsed / lim, 1) * 100 + '%';
     setMeterTier(idx);
-    if (idx >= 0) {
-      var r = S.R.rewards[idx];
-      $('clockNote').textContent = '現在交卷（全對）：' + r.medal + '獎杯，可玩 ' + playText(C.playSeconds(S.elapsed)) + '。還有 ' + Math.ceil(r.limit - S.elapsed) + ' 秒保住這一級獎杯。';
-    } else {
-      $('clockNote').textContent = '超過 ' + lim + ' 秒了，這次沒有遊戲時間，不過慢慢寫完也是好練習。';
-    }
+    // 計時是從 0 往上數的碼表；這行說明只講「現在交卷拿得到什麼」，不倒數，而且內容變了才更新（避免一直重畫）
+    var note;
+    if (idx >= 0) note = '現在交卷（全對）：' + S.R.rewards[idx].medal + '獎杯，可玩 ' + playText(C.playSeconds(S.elapsed)) + '。';
+    else note = '超過 ' + lim + ' 秒了，這次沒有遊戲時間，不過慢慢寫完也是好練習。';
+    if ($('clockNote').textContent !== note) $('clockNote').textContent = note;
   }
 
   function start() {
