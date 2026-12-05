@@ -302,6 +302,19 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 .cfgchip[aria-pressed="true"]:disabled { opacity: 1; cursor: default; }
 .cfgall { border-style: dashed; }
 
+/* 錯題本 */
+.nbbadge { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--bad); color: var(--surface); font-size: .8rem; font-weight: 900; line-height: 1.5; text-align: center; }
+.nbact { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.nbtip { color: var(--muted); font-size: .9rem; }
+.nblist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nbitem { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--bad); border-radius: 12px; padding: 10px 14px; }
+.nbitem p { margin: 0; }
+.nbq { font-size: 1.1rem; font-weight: 700; line-height: 1.6; }
+.nbmeta { margin-top: 4px !important; font-size: .82rem; color: var(--muted); }
+.nbwhy { margin-top: 4px !important; font-size: .88rem; line-height: 1.5; color: var(--ink); }
+.nbempty { padding: 18px; text-align: center; color: var(--muted); }
+.nbnote { font-weight: 700; color: var(--bad); }
+
 /* 獎勵遊戲「糖果消消樂」：全螢幕遊戲層、HUD、盤面、糖果、特殊糖果、動畫 */
 body.playing { overflow: hidden; }
 .overlay {
@@ -433,6 +446,7 @@ body.playing { overflow: hidden; }
       </div>
       <div class="topacts">
         <button type="button" class="bank" id="btnBank" hidden>去玩遊戲 <b id="bankTime">0:00</b></button>
+        <button type="button" class="btn" id="btnNb" hidden>錯題本<span class="nbbadge" id="nbCount" hidden></span></button>
         <button type="button" class="btn" id="btnLog">我的紀錄</button>
       </div>
     </div>
@@ -491,6 +505,21 @@ body.playing { overflow: hidden; }
       <button type="button" class="btn primary" id="btnNew">換新題目</button>
     </div>
   </section>
+</div>
+
+<!-- 錯題本：答錯的題目存在這裡，可以重做；連續答對 2 次就畢業 -->
+<div id="nbOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="錯題本" hidden>
+  <div class="gwrap logwrap">
+    <div class="gbar">
+      <h2 class="logtitle">我的錯題本</h2>
+      <button type="button" class="btn" id="nbClose">關閉</button>
+    </div>
+    <dl class="logstats" id="nbStats"></dl>
+    <nav class="chips" id="nbFilter" aria-label="依單元篩選"></nav>
+    <div class="nbact"><button type="button" class="btn primary" id="nbPractice">練習這些錯題</button><span class="nbtip" id="nbTip"></span></div>
+    <ol class="nblist" id="nbList"></ol>
+    <div class="logfoot"><button type="button" class="btn danger" id="nbClear">清空錯題本</button></div>
+  </div>
 </div>
 
 <!-- 我的紀錄：達標次數、連續練習天數、月曆與最近的練習 -->
@@ -722,20 +751,28 @@ body.playing { overflow: hidden; }
  *   log  每次交卷一筆：{ t 時間戳記, d 'YYYY-MM-DD'（本機日期）, m 單元 id, p 頁面 id,
  *                        sec 用時（秒）, ok 答對題數, n 題數, pass 是否達標, medal 獎勵級別（0 最高、-1 沒有）, ps 獲得的遊戲秒數（舊紀錄是 mins 分鐘） }
  *   bank 還沒玩完的遊戲時間（秒）
+ *   nb   錯題本：{ items: [{ k 題目代號, m 單元 id, p 頁面 id, q 題目本身（可直接重出）, n 答錯次數, last 最近答錯日期, mine 最近寫的答案, s 目前連續答對次數 }], cleared 已畢業題數 }
  */
 (function (g) {
   'use strict';
   var KEY = 'mathpractice:v2', MAX_LOG = 1000;
-  var data = { log: [], bank: 0, level: 1, prefs: {} };
+  var NB_MASTER = 2, NB_MAX = 200;   // 連續答對 2 次就從錯題本畢業；最多留 200 題
+  var data = { log: [], bank: 0, level: 1, prefs: {}, nb: { items: [], cleared: 0 } };
   var store = { now: function () { return Date.now(); } };   // 測試時可替換
 
   function clean(v) {
-    var o = { log: [], bank: 0, level: 1, prefs: {} };
+    var o = { log: [], bank: 0, level: 1, prefs: {}, nb: { items: [], cleared: 0 } };
     if (v && typeof v === 'object') {
       if (Array.isArray(v.log)) o.log = v.log.filter(function (e) { return e && typeof e.t === 'number' && typeof e.d === 'string'; });
       o.bank = Math.max(0, Number(v.bank) || 0);
       o.level = Math.max(1, Math.round(Number(v.level)) || 1);
       if (v.prefs && typeof v.prefs === 'object' && !Array.isArray(v.prefs)) o.prefs = v.prefs;
+      if (v.nb && typeof v.nb === 'object') {
+        if (Array.isArray(v.nb.items)) o.nb.items = v.nb.items.filter(function (e) {
+          return e && typeof e.k === 'string' && typeof e.m === 'string' && e.q && typeof e.q.text === 'string' && e.n >= 1;
+        }).slice(-NB_MAX);
+        o.nb.cleared = Math.max(0, Math.round(Number(v.nb.cleared)) || 0);
+      }
     }
     return o;
   }
@@ -840,7 +877,39 @@ body.playing { overflow: hidden; }
   store.getPref = function (k) { refresh(); return data.prefs[k]; };
   store.setPref = function (k, v) { refresh(); data.prefs[k] = v; save(); };
 
-  store.clearAll = function () { var prefs = data.prefs; data = { log: [], bank: 0, level: 1, prefs: prefs }; save(); };
+  /* ---------- 錯題本 ----------
+   * 答錯的題目存起來（連題目一起存，之後可以原樣重出）。同一題（單元 + 題幹文字相同）只留一筆，答錯次數累加。
+   * 之後不論在一般練習或「錯題練習」再答對，連續答對 NB_MASTER 次就畢業（移出錯題本）；再答錯，連續次數歸零。 */
+  store.NB_MASTER = NB_MASTER;
+  function nbKey(m, q) { return m + '|' + q.text; }
+  // results: [{ m, p, q, ok, mine（學生寫的答案陣列）}]；回傳 { added 新增題數, repeat 重複答錯題數, graduated 畢業題數, total 錯題本現有題數 }
+  store.nbRecord = function (results) {
+    refresh();
+    var items = data.nb.items, today = store.today(), sum = { added: 0, repeat: 0, graduated: 0, total: 0 };
+    results.forEach(function (r) {
+      var k = nbKey(r.m, r.q), at = -1, i;
+      for (i = 0; i < items.length; i++) if (items[i].k === k) { at = i; break; }
+      if (!r.ok) {
+        var mine = (r.mine || []).map(Number);
+        if (at >= 0) { items[at].n++; items[at].last = today; items[at].mine = mine; items[at].s = 0; sum.repeat++; }
+        else { items.push({ k: k, m: r.m, p: r.p, q: JSON.parse(JSON.stringify(r.q)), n: 1, last: today, mine: mine, s: 0 }); sum.added++; }
+      } else if (at >= 0) {
+        items[at].s++;
+        if (items[at].s >= NB_MASTER) { items.splice(at, 1); data.nb.cleared++; sum.graduated++; }
+      }
+    });
+    if (items.length > NB_MAX) data.nb.items = items = items.slice(-NB_MAX);
+    sum.total = items.length;
+    save();
+    return sum;
+  };
+  store.nbList = function () { refresh(); return JSON.parse(JSON.stringify(data.nb.items)); };
+  store.nbCount = function () { refresh(); return data.nb.items.length; };
+  store.nbCleared = function () { refresh(); return data.nb.cleared; };
+  store.nbClear = function () { refresh(); data.nb = { items: [], cleared: data.nb.cleared }; save(); };
+
+  // 清除「紀錄」時保留設定與錯題本（錯題本有自己的清除鈕）
+  store.clearAll = function () { var prefs = data.prefs, nb = data.nb; data = { log: [], bank: 0, level: 1, prefs: prefs, nb: nb }; save(); };
 
   g.MathStore = store;
 })(globalThis);
@@ -1737,6 +1806,7 @@ body.playing { overflow: hidden; }
   MathCore.register({
     id: 'times-table',
     title: '九九乘法',
+    mistakes: true,          // 答錯的題目放進錯題本
     grade: '二年級・九九乘法',
     tip: '想一想這個乘法表怎麼唱：幾個幾相加，或從前一題的答案再加上去。',
     pages: [page]
@@ -2020,6 +2090,7 @@ body.playing { overflow: hidden; }
   MathCore.register({
     id: 'mul-roles',
     title: '被乘數與乘數',
+    mistakes: true,          // 答錯的題目放進錯題本
     grade: '二年級・乘法',
     tip: '先找「每一份」是多少，那個數字就是被乘數；再找「有幾份」，那個數字是乘數。',
     pages: [
@@ -2049,6 +2120,8 @@ body.playing { overflow: hidden; }
   'use strict';
   var C = MathCore, mods = C.modules;
   var $ = function (id) { return document.getElementById(id); };
+  // 「錯題練習」：不在單元選單裡，從錯題本進入；題目就是錯題本裡存的題目
+  var REVIEW = { id: 'review', title: '錯題練習', grade: '二年級・乘法', tip: '回頭看看紅色題卡上的說明，再做一次。', pages: [{ id: 'p1', title: '錯題練習' }] };
   var S = { mod: mods[0], page: mods[0].pages[0], qs: [], phase: 'ready', t0: 0, timer: null, elapsed: 0, cur: 0, replace: true, cfg: {}, R: null };
 
   function fmt(s) { return s.toFixed(1); }
@@ -2172,6 +2245,11 @@ body.playing { overflow: hidden; }
     $('btnBank').hidden = bank <= 0 || S.phase === 'running';
     $('bankTime').textContent = mmss(bank);
     $('btnLog').disabled = S.phase === 'running';
+    var hasNb = mods.some(function (m) { return m.mistakes; }), nb = Store.nbCount();     // 有單元會記錯題才顯示錯題本
+    $('btnNb').hidden = !hasNb;
+    $('btnNb').disabled = S.phase === 'running';
+    $('nbCount').hidden = nb <= 0;
+    $('nbCount').textContent = nb;
   }
 
   function renderTiers() {
@@ -2252,6 +2330,7 @@ body.playing { overflow: hidden; }
 
   function newSet() {
     stopTimer(); stopAuto();
+    if (S.mod === REVIEW) { reviewSet(); return; }
     S.qs = C.buildPage(S.mod, S.page, (Math.random() * 4294967296) >>> 0, S.cfg);
     S.phase = 'ready';
     renderAll();
@@ -2321,6 +2400,13 @@ body.playing { overflow: hidden; }
       cards[i].querySelector('.fb').textContent = ok ? '✓ 答對了' : '✗ 答案是 ' + (q.answers ? q.answers.join(q.tag === 'P' ? ' × ' : '、') : q.answer) + (q.why ? '。' + q.why : '');
     });
     var n = S.qs.length, allOk = correct === n;
+    var nbRes = null;     // 錯題本：記錄這回答錯的題目，也讓以前錯過、這次答對的題目累計畢業
+    if (S.mod === REVIEW || S.mod.mistakes) {
+      nbRes = Store.nbRecord(S.qs.map(function (q, i) {
+        var src = S.mod === REVIEW ? S.revItems[i] : null;
+        return { m: src ? src.m : S.mod.id, p: src ? src.p : S.page.id, q: q, ok: okQ[i], mine: mineOf(i) };
+      }));
+    }
     var medal = C.rewardFor(S.R, allOk, S.elapsed);
     var before = Store.pageStats(S.mod.id, pid());
     var newBest = allOk && (before.best === null || S.elapsed < before.best);
@@ -2332,7 +2418,7 @@ body.playing { overflow: hidden; }
     setMeterTier(C.rewardFor(S.R, true, S.elapsed));   // 計時條顏色只看時間，不管對錯
     $('clockNote').textContent = '完成時間：' + fmt(S.elapsed) + ' 秒';
     renderStats(); renderControls();
-    showResult(correct, n, allOk, medal, newBest);
+    showResult(correct, n, allOk, medal, newBest, nbRes);
   }
 
   var TROPHY = function (i) {
@@ -2369,7 +2455,7 @@ body.playing { overflow: hidden; }
     return '常常練習，越來越快！';
   }
 
-  function showResult(correct, n, allOk, medal, newBest) {
+  function showResult(correct, n, allOk, medal, newBest, nbRes) {
     var t = fmt(S.elapsed), tot = Store.totals(), ps = Store.pageStats(S.mod.id, pid()), body;
     var best = S.R.rewards[S.R.rewards.length - 1], noun = S.page.settings ? '這組練習' : '這一頁';
     if (medal >= 0) {
@@ -2385,7 +2471,15 @@ body.playing { overflow: hidden; }
       body = '<h2>答對 ' + correct + ' / ' + n + ' 題</h2><p>紅色的題卡有標出正確答案，看看哪裡算錯了。</p>' +
         (S.mod.tip ? '<p><b>小提醒：</b>' + S.mod.tip + '</p>' : '') + '<p class="cheer"></p>';
     }
+    if (nbRes && (nbRes.added || nbRes.repeat || nbRes.graduated)) {
+      body += '<p class="nbnote">' +
+        (nbRes.graduated ? '🎓 有 ' + nbRes.graduated + ' 題連續答對 ' + Store.NB_MASTER + ' 次，從錯題本畢業了！' : '') +
+        (nbRes.added || nbRes.repeat ? (nbRes.graduated ? '　' : '') + '有 ' + (nbRes.added + nbRes.repeat) + ' 題放進錯題本，之後可以再練習。' : '') +
+        (nbRes.total ? '　錯題本還有 ' + nbRes.total + ' 題。' : '　錯題本清空了，真厲害！') +
+        '</p><p><button type="button" class="linkbtn" id="btnNbRes">看錯題本</button></p>';
+    }
     $('resultBody').innerHTML = body;
+    if ($('btnNbRes')) $('btnNbRes').addEventListener('click', openNb);
     $('resultBody').querySelector('.cheer').textContent = medal >= 0 ? cheer(tot) : '今天已練習 ' + tot.todayTries + ' 次' + (tot.streak ? '，連續 ' + tot.streak + ' 天' : '') + '，練習就是進步！';
     var res = $('result');
     res.focus({ preventScroll: true });
@@ -2438,6 +2532,7 @@ body.playing { overflow: hidden; }
   /* ---------- 我的紀錄 ---------- */
   var cal = { y: 0, m: 0 }, logFocus = null, clearTimer = null;
   function lookup(e) {
+    if (e.m === 'review') return '錯題練習';
     var m = mods.filter(function (x) { return x.id === e.m; })[0], base = String(e.p).split('#')[0];
     var p = m && m.pages.filter(function (x) { return x.id === base; })[0];
     if (!m || !p) return e.m + ' ' + e.p;
@@ -2502,6 +2597,99 @@ body.playing { overflow: hidden; }
     renderLog();
   }
 
+  /* ---------- 錯題本 ---------- */
+  var nbFilter = '', nbFocus = null, nbClearTimer = null;
+  function mineOf(qi) {      // 學生在第 qi 題寫的答案（每個空格一個數字）
+    var out = [];
+    S.fields.forEach(function (f) { if (f.q === qi) out.push(Number($(f.id).value)); });
+    return out;
+  }
+  // 錯題本裡的題目寫成完整句子：（　）填回答案；沒有（　）的接在後面
+  function filledText(q) {
+    var ans = q.answers || [q.answer];
+    if (!q.ask) return q.text + ' = ' + q.answer;
+    if (q.text.split('（　）').length - 1 === ans.length) { var i = 0; return q.text.replace(/（　）/g, function () { return '（' + ans[i++] + '）'; }); }
+    return q.text + '　答案：' + ans.join(q.tag === 'P' ? ' × ' : '、');
+  }
+  function modTitle(id) { var m = mods.filter(function (x) { return x.id === id; })[0]; return m ? m.title : id; }
+  function renderNb() {
+    var all = Store.nbList(), mnames = mods.filter(function (m) { return m.mistakes; });
+    if (nbFilter && !all.some(function (e) { return e.m === nbFilter; })) nbFilter = '';
+    var list = all.filter(function (e) { return !nbFilter || e.m === nbFilter; });
+    list.sort(function (a, b) { return b.n - a.n || (a.last < b.last ? 1 : -1); });
+    var st = $('nbStats');
+    st.innerHTML = '<div><dt>待複習</dt><dd>' + all.length + '<small>題</small></dd></div><div><dt>已畢業</dt><dd>' + Store.nbCleared() + '<small>題</small></dd></div>';
+    var fb = $('nbFilter');
+    fb.innerHTML = '';
+    fb.hidden = mnames.length < 2;
+    [{ id: '', title: '全部' }].concat(mnames).forEach(function (m) {
+      var b = document.createElement('button'), c = m.id ? all.filter(function (e) { return e.m === m.id; }).length : all.length;
+      b.type = 'button'; b.className = 'chip'; b.textContent = m.title + ' ' + c;
+      b.setAttribute('aria-pressed', String(nbFilter === m.id));
+      b.addEventListener('click', function () { nbFilter = m.id; renderNb(); });
+      fb.appendChild(b);
+    });
+    var ol = $('nbList');
+    ol.innerHTML = '';
+    list.forEach(function (e) {
+      var li = document.createElement('li'), dots = '', i, d = e.last.split('-');
+      li.className = 'nbitem';
+      for (i = 0; i < Store.NB_MASTER; i++) dots += i < e.s ? '●' : '○';
+      li.innerHTML = '<p class="nbq"></p><p class="nbmeta"></p>' + (e.q.why ? '<p class="nbwhy"></p>' : '');
+      li.querySelector('.nbq').textContent = filledText(e.q);
+      li.querySelector('.nbmeta').textContent = modTitle(e.m) + '・錯了 ' + e.n + ' 次・最近 ' + (+d[1]) + '/' + (+d[2]) +
+        (e.mine && e.mine.length ? '・你寫過 ' + e.mine.join(e.q.tag === 'P' ? ' × ' : '、') : '') + '・連續答對 ' + dots;
+      if (e.q.why) li.querySelector('.nbwhy').textContent = '為什麼：' + e.q.why;
+      ol.appendChild(li);
+    });
+    if (!list.length) { ol.innerHTML = '<li class="nbempty">' + (all.length ? '這個單元沒有錯題。' : '還沒有錯題，繼續保持！答錯的題目會自動放到這裡。') + '</li>'; }
+    $('nbPractice').disabled = !list.length;
+    $('nbPractice').textContent = list.length ? '練習這些錯題（' + Math.min(10, list.length) + ' 題）' : '練習這些錯題';
+    $('nbTip').textContent = '連續答對 ' + Store.NB_MASTER + ' 次，這題就畢業。';
+    $('nbClear').disabled = !all.length;
+  }
+  function openNb() {
+    if (S.phase === 'running') return;
+    stopAuto();
+    nbFocus = document.activeElement;
+    renderNb();
+    $('nbOverlay').hidden = false;
+    document.body.classList.add('playing');
+    document.querySelector('.wrap').inert = true;
+    $('nbClose').focus();
+  }
+  function closeNb() {
+    $('nbOverlay').hidden = true;
+    document.body.classList.remove('playing');
+    document.querySelector('.wrap').inert = false;
+    clearTimeout(nbClearTimer); $('nbClear').textContent = '清空錯題本';
+    if (nbFocus && nbFocus.focus) { try { nbFocus.focus({ preventScroll: true }); } catch (e) { /* 略過 */ } }
+    renderTop();
+  }
+  // 從錯題本挑最多 10 題來練習：錯最多次的優先，再依最近答錯日期，最後打亂順序
+  function reviewSet() {
+    var items = Store.nbList().filter(function (e) { return !S.revFilter || e.m === S.revFilter; });
+    items.sort(function (a, b) { return b.n - a.n || (a.last < b.last ? -1 : 1); });
+    items = items.slice(0, 10);
+    if (!items.length) { S.mod = mods[0]; S.page = mods[0].pages[0]; loadCfg(); newSet(); return; }    // 錯題本空了，回到一般練習
+    for (var i = items.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = items[i]; items[i] = items[j]; items[j] = t; }
+    S.revItems = items;
+    S.qs = items.map(function (e) { return JSON.parse(JSON.stringify(e.q)); });
+    var T = Math.max(48, S.qs.length * 12);      // 每題約 12 秒；金、銀、銅的比例與其他單元相同
+    S.R = { count: S.qs.length, key: '', label: '錯題練習', cfg: {}, timeLimit: T,
+      rewards: [{ limit: T / 2, medal: '金' }, { limit: T * 3 / 4, medal: '銀' }, { limit: T, medal: '銅' }],
+      desc: '把答錯過的題目再做一次。同一題連續答對 ' + Store.NB_MASTER + ' 次，就從錯題本畢業。' };
+    S.phase = 'ready';
+    renderAll();
+  }
+  function startReview() {
+    if (!Store.nbCount()) return;
+    S.revFilter = nbFilter;
+    closeNb();
+    S.mod = REVIEW; S.page = REVIEW.pages[0];
+    newSet();
+  }
+
   function retrySame() {
     stopAuto();
     var inputs = document.querySelectorAll('#grid input');
@@ -2518,6 +2706,17 @@ body.playing { overflow: hidden; }
   $('btnPlay').addEventListener('click', playGame);
   $('btnBank').addEventListener('click', playGame);
   $('btnLog').addEventListener('click', openLog);
+  $('btnNb').addEventListener('click', openNb);
+  $('nbClose').addEventListener('click', closeNb);
+  $('nbPractice').addEventListener('click', startReview);
+  $('nbClear').addEventListener('click', function () {      // 清空錯題本要按兩次
+    var b = $('nbClear');
+    if (b.getAttribute('data-arm')) { clearTimeout(nbClearTimer); b.removeAttribute('data-arm'); b.textContent = '清空錯題本'; Store.nbClear(); renderNb(); }
+    else {
+      b.setAttribute('data-arm', '1'); b.textContent = '再按一次，確定清空';
+      nbClearTimer = setTimeout(function () { b.removeAttribute('data-arm'); b.textContent = '清空錯題本'; }, 4000);
+    }
+  });
   $('logClose').addEventListener('click', closeLog);
   $('calPrev').addEventListener('click', function () { moveMonth(-1); });
   $('calNext').addEventListener('click', function () { moveMonth(1); });
@@ -2532,7 +2731,10 @@ body.playing { overflow: hidden; }
       clearTimer = setTimeout(function () { b.removeAttribute('data-arm'); b.textContent = '清除全部紀錄'; }, 4000);
     }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('logOverlay').hidden) closeLog(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!$('logOverlay').hidden) closeLog(); else if (!$('nbOverlay').hidden) closeNb();
+  });
 
   /* ---------- 內建數字鍵盤 ----------
    * 答案欄是唯讀的，輸入全部走這組鍵盤（外接實體鍵盤的 0–9、Backspace、Enter 也可用），
