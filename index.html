@@ -332,6 +332,63 @@ body.zy-on .chip, body.zy-on .btn, body.zy-on .tab, body.zy-on .tiers li { line-
 body.zy-on .no, body.zy-on .logstats dt, body.zy-on .stats dt { line-height: 1.6; }
 #btnZy[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
+/* 十格陣：框框與點點。藍＝被加數、橘＝加數（暗色模式另有亮一點的顏色，且不靠顏色也能分辨：兩列有文字標籤） */
+:root { --tfa: #2563b8; --tfb: #d9730d; --tfc: 10px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tfa: #7db4ff; --tfb: #ffb067; } }
+:root[data-theme="dark"] { --tfa: #7db4ff; --tfb: #ffb067; }
+
+.tfbox { width: 100%; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: var(--tint); }
+.tfrow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.tfl { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+.tfl b { font-size: .95rem; color: var(--ink); }
+.tfrow.a .tfl b { color: var(--tfa); }
+.tfrow.b .tfl b { color: var(--tfb); }
+.tfs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+.tfop { font-size: 1rem; font-weight: 700; color: var(--muted); line-height: 1; padding: 2px 0; }
+
+/* 一個十格陣：5 行 × 2 列 */
+.tf {
+  display: inline-grid; grid-template-columns: repeat(5, var(--tfc)); grid-auto-rows: var(--tfc); gap: 2px; padding: 2px;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 3px;
+}
+.tf .d { display: block; width: var(--tfc); height: var(--tfc); border-radius: 50%; box-sizing: border-box; border: 1px solid var(--line); }
+.tf .d.a { background: var(--tfa); border-color: var(--tfa); }
+.tf .d.b { background: var(--tfb); border-color: var(--tfb); }
+.tf.full { border-color: var(--accent); }
+
+/* 一個百：和十格陣一樣大的實心方塊，寫著 100（10 個十格陣疊起來的意思） */
+.tfh {
+  display: inline-flex; align-items: center; justify-content: center; width: calc(var(--tfc) * 5 + 12px); height: calc(var(--tfc) * 2 + 8px);
+  box-sizing: border-box; border-radius: 3px; font-size: .72rem; font-weight: 700; color: #fff; line-height: 1;
+}
+.tfh::after { content: '100'; }
+.tfh.a { background: var(--tfa); }
+.tfh.b { background: var(--tfb); }
+:root[data-theme="dark"] .tfh, :root:not([data-theme="light"]) .tfh { color: #06201c; }
+
+/* 答錯時的「湊十」圖 */
+.tfmake { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: var(--tint); font-size: .8rem; color: var(--muted); }
+.tfmt { font-weight: 700; color: var(--ink); }
+
+/* 還沒開始作答時題目是模糊的，十格陣也要模糊，不然看圖就知道數字 */
+.grid.locked .tfbox { filter: blur(9px); user-select: none; }
+/* 十格陣關掉（標題列的「十格陣」鍵）：用 CSS 藏起來，作答中的答案不會被重畫洗掉 */
+body.tf-off .tfbox, body.tf-off .tfmake { display: none; }
+#btnTf[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* 成長足跡：最近幾回的完成秒數 */
+.trail { margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 2px solid var(--line); }
+.trail h3 { margin: 0 0 2px; font-size: .95rem; }
+.trail p { margin: 0 0 6px; font-size: .85rem; color: var(--muted); }
+.trailbars { display: flex; align-items: flex-end; gap: 6px; min-height: 96px; overflow-x: auto; padding-bottom: 2px; }
+.tb { flex: 1 0 34px; max-width: 60px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tb i { display: block; width: 100%; min-height: 6px; border-radius: 4px 4px 0 0; background: var(--accent); }
+.tb.part i { background: repeating-linear-gradient(135deg, var(--warn) 0 4px, transparent 4px 8px); border: 2px solid var(--warn); border-bottom: 0; box-sizing: border-box; }
+.tb.best i { box-shadow: 0 0 0 2px var(--gold-b); }
+.tb b { color: var(--ink); font-size: .8rem; }
+.tb.last b { color: var(--accent); }
+@media (max-width: 520px) { :root { --tfc: 8px; } }
+
 /* 獎勵遊戲「糖果消消樂」：全螢幕遊戲層、HUD、盤面、糖果、特殊糖果、動畫 */
 body.playing { overflow: hidden; }
 .overlay {
@@ -463,6 +520,7 @@ body.playing { overflow: hidden; }
       </div>
       <div class="topacts">
         <button type="button" class="bank" id="btnBank" hidden>去玩遊戲 <b id="bankTime">0:00</b></button>
+        <button type="button" class="btn" id="btnTf" aria-pressed="true" hidden>十格陣</button>
         <button type="button" class="btn" id="btnZy" aria-pressed="false" hidden>注音</button>
         <button type="button" class="btn" id="btnNb" hidden>錯題本<span class="nbbadge" id="nbCount" hidden></span></button>
         <button type="button" class="btn" id="btnLog">我的紀錄</button>
@@ -483,6 +541,7 @@ body.playing { overflow: hidden; }
       <div><dt>達標次數</dt><dd id="stPass">0</dd></div>
     </dl>
   </section>
+  <section id="trail" class="trail" aria-label="成長足跡" hidden></section>
   <ul class="tiers" id="tiers" aria-label="獎勵說明"></ul>
 
   <section class="clockrow" aria-label="計時">
@@ -746,7 +805,9 @@ body.playing { overflow: hidden; }
       return t;
     }
     var o = ops[q.op];
-    return { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.a + ' ' + o.sym + ' ' + q.b, answer: o.fn(q.a, q.b) };
+    var t2 = { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.a + ' ' + o.sym + ' ' + q.b, answer: o.fn(q.a, q.b) };
+    if (q.why) t2.why = q.why;          // 一般題也可以附「答錯時的說明」（例如加法的湊十步驟）
+    return t2;
   }
 
   function buildPage(mod, page, seed, cfg) {
@@ -839,6 +900,14 @@ body.playing { overflow: hidden; }
       if (e.ok === e.n && (s.best === null || e.sec < s.best)) s.best = e.sec;   // 最佳時間：全對的紀錄裡最快的
     });
     return s;
+  };
+
+  // 某一頁（含設定組合）最近 limit 回的完成紀錄，由舊到新：[{ sec, ok, n, pass }]。給「成長足跡」圖用。
+  store.trail = function (m, p, limit) {
+    refresh();
+    var out = [];
+    data.log.forEach(function (e) { if (e.m === m && e.p === p) out.push({ sec: e.sec, ok: e.ok, n: e.n, pass: !!e.pass }); });
+    return out.slice(-(limit || 10));
   };
 
   // 有練習的日子 → { 'YYYY-MM-DD': { tries, passes } }
@@ -962,11 +1031,11 @@ body.playing { overflow: hidden; }
     '被ㄅㄟˋ 補ㄅㄨˇ 裝ㄓㄨㄤ 裡ㄌㄧˇ 複ㄈㄨˋ 要ㄧㄠˋ 計ㄐㄧˋ 記ㄐㄧˋ 設ㄕㄜˋ 說ㄕㄨㄛ 誰ㄕㄟˊ 請ㄑㄧㄥˇ 變ㄅㄧㄢˋ 買ㄇㄞˇ 起ㄑㄧˇ 超ㄔㄠ 越ㄩㄝˋ 軍ㄐㄩㄣ 較ㄐㄧㄠˋ ' +
     '近ㄐㄧㄣˋ 這ㄓㄜˋ 連ㄌㄧㄢˊ 進ㄐㄧㄣˋ 遊ㄧㄡˊ 過ㄍㄨㄛˋ 達ㄉㄚˊ 選ㄒㄩㄢˇ 還ㄏㄞˊ 邊ㄅㄧㄢ 那ㄋㄚˋ 部ㄅㄨˋ 鄰ㄌㄧㄣˊ 醒ㄒㄧㄥˇ 重ㄔㄨㄥˊ 金ㄐㄧㄣ 銀ㄧㄣˊ 銅ㄊㄨㄥˊ ' +
     '錄ㄌㄨˋ 錯ㄘㄨㄛˋ 鍵ㄐㄧㄢˋ 鐘ㄓㄨㄥ 長ㄔㄤˊ 閉ㄅㄧˋ 開ㄎㄞ 間ㄐㄧㄢ 闖ㄔㄨㄤˇ 關ㄍㄨㄢ 除ㄔㄨˊ 難ㄋㄢˊ 需ㄒㄩ 頁ㄧㄝˋ 頭ㄊㄡˊ 顆ㄎㄜ 題ㄊㄧˊ 高ㄍㄠ 麼ㄇㄜ˙ 點ㄉㄧㄢˇ ' +
-    '借ㄐㄧㄝˋ 減ㄐㄧㄢˇ 注ㄓㄨˋ 音ㄧㄣ';
+    '借ㄐㄧㄝˋ 減ㄐㄧㄢˇ 注ㄓㄨˋ 音ㄧㄣ 十ㄕˊ 陣ㄓㄣˋ 足ㄗㄨˊ 跡ㄐㄧˋ 樣ㄧㄤˋ 很ㄏㄣˇ 穩ㄨㄣˇ 速ㄙㄨˋ 度ㄉㄨˋ 百ㄅㄞˇ 千ㄑㄧㄢ 拆ㄔㄞ 剩ㄕㄥˋ 滿ㄇㄢˇ 範ㄈㄢˋ 圍ㄨㄟˊ 面ㄇㄧㄢˋ 圖ㄊㄨˊ';
 
   // 看上下文才讀得對的詞：詞語 → 每個字的注音（空白隔開）
   var WORD_DATA = {
-    '為什麼': 'ㄨㄟˋ ㄕㄣˊ ㄇㄜ˙',
+    '為什麼': 'ㄨㄟˋ ㄕㄣˊ ㄇㄜ˙', '個位': 'ㄍㄜˋ ㄨㄟˋ',
     '繩子': 'ㄕㄥˊ ㄗ˙', '盤子': 'ㄆㄢˊ ㄗ˙', '袋子': 'ㄉㄞˋ ㄗ˙', '孩子': 'ㄏㄞˊ ㄗ˙', '桌子': 'ㄓㄨㄛ ㄗ˙'
   };
 
@@ -1071,6 +1140,65 @@ body.playing { overflow: hidden; }
   }
 
   g.MathZhuyin = { readings: readings, parts: parts, has: function (c) { return !!DICT[c]; }, enable: enable, disable: disable, isOn: function () { return !!observer; } };
+})(globalThis);
+
+/* tenframe.js — 十格陣（ten-frame）畫面
+ *
+ * 十格陣：2 列 × 5 行共 10 格，先排滿第一排（5 個）再排第二排。
+ *   十位的 1 個十＝1 個排滿的十格陣；個位的數字＝1 個沒排滿的十格陣；百位的 1 個百＝1 個「百格」（10 × 10 小點）。
+ * 被加數用藍色點、加數用橘色點；答錯時再畫「湊十」圖：把加數的點拿去補滿被加數那一框。
+ * 只回傳 HTML 字串（點點與框框由 tenframe.css 畫出來），不碰 DOM，所以 Node 也能載入測試。
+ */
+(function (g) {
+  'use strict';
+
+  // cells：長度 10 的陣列，每格 'a'（藍）、'b'（橘）或 ''（空）
+  function frameOf(cells, extra) {
+    var h = '<span class="tf' + (extra ? ' ' + extra : '') + '">', i;
+    for (i = 0; i < 10; i++) h += '<i class="d' + (cells[i] ? ' ' + cells[i] : '') + '"></i>';
+    return h + '</span>';
+  }
+  // n 個點（0～10），由第一排左邊開始排
+  function frame(n, who) {
+    var cells = [], i;
+    for (i = 0; i < 10; i++) cells.push(i < n ? who : '');
+    return frameOf(cells);
+  }
+  function hundred(who) { return '<span class="tfh ' + who + '"></span>'; }
+
+  // 一個數字的十格陣：百位、十位、個位依序排（個位在最後面）
+  function numberHtml(n, who) {
+    var h = Math.floor(n / 100), t = Math.floor(n / 10) % 10, o = n % 10, i, html = '';
+    for (i = 0; i < h; i++) html += hundred(who);
+    for (i = 0; i < t; i++) html += frame(10, who);
+    if (o > 0 || n === 0) html += frame(o, who);
+    return html;
+  }
+  function row(n, who, label) {
+    return '<div class="tfrow ' + who + '"><span class="tfl">' + label + ' <b>' + n + '</b></span><span class="tfs">' + numberHtml(n, who) + '</span></div>';
+  }
+
+  // 一題的十格陣：被加數（藍）與加數（橘）各一列
+  function render(a, b) {
+    return '<div class="tfbox" aria-hidden="true">' + row(a, 'a', '被加數') + '<span class="tfop">＋</span>' + row(b, 'b', '加數') + '</div>';
+  }
+
+  // 個位湊十圖：個位相加滿 10 才有。大的那個數排在左邊的框，小的那個數拆成「補滿」與「剩下」。
+  // 回傳 { big, small, fill, rest, html }；個位不進位回傳 null
+  function makeTen(a, b) {
+    var oa = a % 10, ob = b % 10;
+    if (oa + ob < 10) return null;
+    var bigIsA = oa >= ob, big = bigIsA ? oa : ob, small = bigIsA ? ob : oa;
+    var bw = bigIsA ? 'a' : 'b', sw = bigIsA ? 'b' : 'a', fill = 10 - big, rest = small - fill, cells = [], left = [], i;
+    for (i = 0; i < 10; i++) cells.push(i < big ? bw : (i < big + fill ? sw : ''));
+    for (i = 0; i < 10; i++) left.push(i < rest ? sw : '');
+    return {
+      big: big, small: small, fill: fill, rest: rest,
+      html: '<div class="tfmake" aria-hidden="true"><span class="tfmt">湊十</span>' + frameOf(cells, 'full') + '<span class="tfarrow">→ 滿 10 了，進 1 個十，剩下</span>' + frameOf(left) + '</div>'
+    };
+  }
+
+  g.MathTenFrame = { render: render, makeTen: makeTen, numberHtml: numberHtml, frame: frame };
 })(globalThis);
 
 /* game.js — 獎勵遊戲「糖果消消樂」
@@ -2274,6 +2402,183 @@ body.playing { overflow: hidden; }
   });
 })();
 
+/* 單元模組：加法與十格陣（18 以內湊十、兩位數以上加法）
+ *
+ * 目的：幼兒時用十格陣學會「湊十」，隔了一段時間畫面忘了，計算變慢、變容易錯。
+ * 每一題都會在題目下面擺出「被加數」「加數」各自的十格陣（assets/tenframe.js），讓孩子把畫面印在腦中；
+ * 標題列「十格陣」鍵可關掉（等孩子熟了，自己想畫面）。答錯時寫出湊十的步驟，並畫出「湊十」圖。
+ *
+ * 老師可在畫面上自選四件事（settings）：
+ *   1. 範圍：18 以內（一位數＋一位數）／兩位數＋兩位數／三位數＋兩位數／三位數＋三位數
+ *   2. 進位：不進位／個位要進位（湊十）／混合（一半不進位、一半進位）
+ *   3. 這一回幾題：10 或 20 題
+ *   4. 完成秒數：交卷的目標秒數 T（銅牌門檻），金 T/2、銀 3T/4、銅 T，與其他單元相同
+ *
+ * 規則解讀（改規則請同步更新 references/module-api.md）：
+ *   - 「個位要進位」＝ 被加數個位 ＋ 加數個位 ≥ 10（十位、百位是否進位不限，例如 67 + 58 = 125）。
+ *   - 「不進位」＝ 每一位數相加都不滿 10（例如 42 + 35 = 77），而且兩個數的個位都不是 0（個位的十格陣才有點點可看）。
+ *   - 「混合」＝ 一半題目不進位、一半個位進位（題數是奇數時差 1），順序打亂。
+ *   - 範圍 18 以內：兩個數都是 1～9；兩位數＝10～99；三位數＝100～999。被加數是位數較多（或相同）的那一個。
+ *   - 同一回題目不重複、相鄰兩題不同。
+ *   紀錄分類（最佳時間、成長足跡）依「範圍＋進位＋題數」分開，因為不同組合的難度差很多。
+ */
+(function () {
+  var kit = MathCore.kit;
+  var SECONDS = [80, 120, 160, 200, 240, 300, 400, 600];   // 都是 4 的倍數，T/2、3T/4 才會是整數
+
+  var KINDS = {
+    d1d1: { label: '18 以內（湊十）', a: [1, 9], b: [1, 9] },
+    d2d2: { label: '兩位數＋兩位數', a: [10, 99], b: [10, 99] },
+    d3d2: { label: '三位數＋兩位數', a: [100, 999], b: [10, 99] },
+    d3d3: { label: '三位數＋三位數', a: [100, 999], b: [100, 999] }
+  };
+  var KIND_KEYS = ['d1d1', 'd2d2', 'd3d2', 'd3d3'];
+  var CARRY = { none: '不進位', ones: '個位進位（湊十）', mix: '混合' };
+
+  function rewardsFor(T) { return [{ limit: T / 2, medal: '金' }, { limit: T * 3 / 4, medal: '銀' }, { limit: T, medal: '銅' }]; }
+
+  // 一個數由低位到高位的各位數字，例如 125 → [5, 2, 1]
+  function cols(n) { return String(n).split('').reverse().map(Number); }
+
+  // 「不進位」('N') 或「個位進位」('C')；不屬於這兩種（例如只有十位進位）回傳 ''
+  function classify(a, b) {
+    var x = cols(a), y = cols(b), i, any = false;
+    if (x[0] + y[0] >= 10) return 'C';
+    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) any = true;
+    if (any || x[0] === 0 || y[0] === 0) return '';
+    return 'N';
+  }
+
+  function makeNumber(rng, range, onesMin) {
+    var n;
+    do { n = kit.int(rng, range[0], range[1]); } while (n % 10 < onesMin);
+    return n;
+  }
+
+  // 湊十的說明（答錯時顯示、也存進錯題本）：由個位往上一位一位講
+  function explain(a, b) {
+    var x = cols(a), y = cols(b), len = Math.max(x.length, y.length), names = ['個位', '十位', '百位', '千位'], out = [], carry = 0, i, s, u, v;
+    for (i = 0; i < len; i++) {
+      u = x[i] || 0; v = y[i] || 0; s = u + v + carry;
+      if (i === 0 && s >= 10) {
+        var big = Math.max(u, v), small = Math.min(u, v), fill = 10 - big, rest = small - fill;
+        out.push('個位 ' + big + ' + ' + small + '：把 ' + small + ' 拆成 ' + fill + ' 和 ' + rest + '，' + big + ' + ' + fill + ' 湊成 10，剩下 ' + rest + '，個位是 ' + rest + '，進 1 個十');
+      } else if (len > 1 || carry) {
+        out.push(names[i] + ' ' + u + ' + ' + v + (carry ? ' + 進位 1' : '') + ' = ' + s + (s >= 10 ? '，寫 ' + (s - 10) + '，進 1' : ''));
+      }
+      carry = s >= 10 ? 1 : 0;
+    }
+    if (len === 1 && !(u + v >= 10)) return a + ' + ' + b + ' = ' + (a + b) + '，不到 10，不用進位';
+    return out.join('；') + '。所以 ' + a + ' + ' + b + ' = ' + (a + b);
+  }
+
+  function makeQ(rng, kind, tag) {
+    var k = KINDS[kind], a, b, t, tries = 0;
+    do {
+      if (++tries > 400) throw new Error('加法出題失敗 ' + kind + tag);
+      a = makeNumber(rng, k.a, 1); b = makeNumber(rng, k.b, 1);
+      t = classify(a, b);
+    } while (t !== tag);
+    return { a: a, op: '+', b: b, tag: tag, why: explain(a, b) };
+  }
+
+  function generate(rng, kit2, cfg) {
+    var count = cfg.count, tags = [], i, n, c;
+    if (cfg.carry === 'none') for (i = 0; i < count; i++) tags.push('N');
+    else if (cfg.carry === 'ones') for (i = 0; i < count; i++) tags.push('C');
+    else { c = Math.floor(count / 2); for (i = 0; i < count; i++) tags.push(i < c ? 'N' : 'C'); if (count % 2) tags[count - 1] = rng() < 0.5 ? 'N' : 'C'; }
+    var out = kit.unique(count, function (idx) { return makeQ(rng, cfg.kind, tags[idx]); });
+    // unique 逐題依序用 tags[idx]，打亂順序後相鄰不要一樣
+    var same = function (l) { for (var j = 1; j < l.length; j++) if (l[j].a === l[j - 1].a && l[j].b === l[j - 1].b) return true; return false; };
+    for (n = 0; n < 200; n++) { out = kit.shuffle(rng, out); if (!same(out)) break; }
+    return out;
+  }
+
+  // 依老師的文字規則獨立檢查一題（用逐位數字，不依賴出題程式）
+  function validate(q, cfg) {
+    if (q.op !== '+' || (q.tag !== 'N' && q.tag !== 'C')) return false;
+    var k = KINDS[cfg.kind];
+    if (!k || q.a < k.a[0] || q.a > k.a[1] || q.b < k.b[0] || q.b > k.b[1]) return false;
+    var x = cols(q.a), y = cols(q.b), i, carryAny = false, onesCarry = x[0] + y[0] >= 10;
+    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) carryAny = true;
+    if (q.tag === 'C' && !onesCarry) return false;
+    if (q.tag === 'N' && (carryAny || x[0] === 0 || y[0] === 0)) return false;
+    if (cfg.carry === 'none' && q.tag !== 'N') return false;
+    if (cfg.carry === 'ones' && q.tag !== 'C') return false;
+    return true;
+  }
+
+  function check(cfg, qs, R) {
+    var errs = [], nN = qs.filter(function (q) { return q.tag === 'N'; }).length, nC = qs.length - nN, i;
+    if (cfg.carry === 'mix' && Math.abs(nN - nC) > 1) errs.push('不進位與進位題數不平均 ' + nN + '／' + nC);
+    for (i = 1; i < qs.length; i++) if (qs[i].text === qs[i - 1].text) errs.push('第 ' + i + '、' + (i + 1) + ' 題相同');
+    if (new Set(qs.map(function (q) { return q.text; })).size !== qs.length) errs.push('題目有重複');
+    qs.forEach(function (q, j) { if (q.answer !== q.a + q.b) errs.push('第 ' + (j + 1) + ' 題答案不對'); if (!q.why) errs.push('第 ' + (j + 1) + ' 題沒有說明'); });
+    return errs;
+  }
+
+  var samples = [];
+  KIND_KEYS.forEach(function (k) { Object.keys(CARRY).forEach(function (c) { [10, 20].forEach(function (n) { samples.push({ kind: k, carry: c, count: n, seconds: 160 }); }); }); });
+  SECONDS.forEach(function (s) { samples.push({ kind: 'd2d2', carry: 'ones', count: 10, seconds: s }); });
+
+  MathCore.register({
+    id: 'add-tenframe',
+    title: '加法與十格陣',
+    grade: '十格陣・湊十・兩位數以上加法',
+    tip: '個位相加滿 10，就先把一個十格陣湊滿，滿 10 變成 1 個十，剩下的就是個位。',
+    mistakes: true,          // 答錯的題目放進錯題本
+    zhuyin: true,            // 畫面上的國字加注音（可關）
+    tenframe: true,          // 每題畫十格陣（可關）
+    trail: true,             // 顯示成長足跡（最近幾回的完成秒數）
+    pages: [{
+      id: 'p1',
+      title: '自選練習',
+      subtitle: '',
+      settings: {
+        fields: [
+          { key: 'kind', label: '範圍', type: 'single', default: 'd2d2',
+            choices: KIND_KEYS.map(function (k) { return { v: k, label: KINDS[k].label }; }) },
+          { key: 'carry', label: '進位', type: 'single', default: 'ones',
+            choices: Object.keys(CARRY).map(function (c) { return { v: c, label: CARRY[c] }; }) },
+          { key: 'count', label: '這一回幾題', type: 'single', default: 10,
+            choices: [{ v: 10, label: '10 題' }, { v: 20, label: '20 題' }] },
+          { key: 'seconds', label: '完成秒數（銅牌的時間，越短越難）', type: 'single', default: 160,
+            choices: SECONDS.map(function (s) { return { v: s, label: s + ' 秒' }; }) }
+        ],
+        resolve: function (cfg) {
+          var T = cfg.seconds, lab = KINDS[cfg.kind].label + '・' + CARRY[cfg.carry] + '・' + cfg.count + ' 題';
+          return {
+            count: cfg.count,
+            rewards: rewardsFor(T),
+            key: cfg.kind + cfg.carry + 'x' + cfg.count,
+            label: lab,
+            desc: lab + '。每題下面有十格陣，先看圖、想一想再寫答案。全對且 ' + T + ' 秒內交卷拿銅牌，更快有銀牌、金牌。',
+            maxUnique: cfg.count
+          };
+        },
+        samples: samples,
+        check: check
+      },
+      generate: generate,
+      validate: validate,
+      selfTest: {
+        cfg: { kind: 'd2d2', carry: 'ones', count: 10, seconds: 160 },
+        good: [
+          { a: 47, op: '+', b: 25, tag: 'C' }, { a: 68, op: '+', b: 94, tag: 'C' }, { a: 19, op: '+', b: 81, tag: 'C' }
+        ],
+        bad: [
+          { a: 41, op: '+', b: 25, tag: 'C' },    // 個位 1 + 5 = 6，沒有進位
+          { a: 47, op: '+', b: 25, tag: 'N' },    // 標成不進位，但個位 7 + 5 進位
+          { a: 7, op: '+', b: 25, tag: 'C' },     // 被加數不是兩位數
+          { a: 47, op: '+', b: 125, tag: 'C' },   // 加數不是兩位數
+          { a: 47, op: '-', b: 25, tag: 'C' },    // 不是加法
+          { a: 40, op: '+', b: 30, tag: 'N' }     // 不進位也不是「個位進位」，且個位是 0
+        ]
+      }
+    }]
+  });
+})();
+
 /* ui.js — 學生操作介面（分頁、計時、批改、獎杯、學習紀錄）
  * 與單元無關：題目一律來自 MathCore.buildPage()，新增單元不需要修改這個檔案。
  */
@@ -2292,6 +2597,44 @@ body.playing { overflow: hidden; }
   function playText(sec) { sec = Math.round(sec); return sec < 60 ? sec + ' 秒' : Math.floor(sec / 60) + ' 分' + (sec % 60 ? ' ' + sec % 60 + ' 秒' : ''); }
   var AUTO_MIN = 60;   // 存摺累積到這麼多秒，達標後才自動進入遊戲；不夠就先存著
   var Store = MathStore, tierClass = function (i) { return 't' + Math.min(i, 2); };
+
+  /* ---------- 十格陣開關 ----------
+   * 有 tenframe 旗標的單元（加法）每題畫十格陣；標題列「十格陣」鍵可關，選擇記在這台裝置。用 CSS 藏起來，作答中不會被重畫。 */
+  function hasTf() { return !!S.mod.tenframe || (S.mod === REVIEW && S.qs.some(function (q) { return q.op === '+'; })); }
+  function applyTf() {
+    var show = hasTf(), want = show && Store.getPref('tenframe') !== false;
+    $('btnTf').hidden = !show;
+    $('btnTf').setAttribute('aria-pressed', String(want));
+    document.body.classList.toggle('tf-off', show && !want);
+  }
+  $('btnTf').addEventListener('click', function () {
+    Store.setPref('tenframe', Store.getPref('tenframe') === false);
+    applyTf();
+  });
+
+  /* ---------- 成長足跡 ----------
+   * 有 trail 旗標的單元，在說明下面畫「這個設定」最近 10 回的完成秒數（長條愈短愈快）。
+   * 全對的用實心長條，有答錯的用斜線長條（秒數不能直接比），所以另外寫出「全對紀錄」第一次到最近一次的變化。 */
+  function renderTrail() {
+    var el = $('trail'), rows = S.mod.trail ? Store.trail(S.mod.id, pid(), 10) : [];
+    el.hidden = !rows.length;
+    if (!rows.length) { el.innerHTML = ''; return; }
+    var all = Store.trail(S.mod.id, pid(), 1000), full = all.filter(function (r) { return r.ok === r.n; });
+    var mx = Math.max.apply(null, rows.map(function (r) { return r.sec; })), bestSec = full.length ? Math.min.apply(null, full.map(function (r) { return r.sec; })) : -1;
+    var sum;
+    if (full.length >= 2) {
+      var d = full[0].sec - full[full.length - 1].sec;
+      sum = '全對的紀錄：第一次 ' + fmt(full[0].sec) + ' 秒，最近一次 ' + fmt(full[full.length - 1].sec) + ' 秒，' + (d > 0.05 ? '快了 ' + fmt(d) + ' 秒，進步了！' : d < -0.05 ? '慢了 ' + fmt(-d) + ' 秒，慢慢來，再練幾回。' : '一樣快，很穩！');
+    } else if (full.length === 1) sum = '第一次全對：' + fmt(full[0].sec) + ' 秒，這是起點，下次來看看能不能更快。';
+    else sum = '還沒有全對的紀錄，先把答案寫對，再練速度。';
+    var bars = rows.map(function (r, i) {
+      var cls = 'tb' + (r.ok === r.n ? '' : ' part') + (r.ok === r.n && r.sec === bestSec ? ' best' : '') + (i === rows.length - 1 ? ' last' : '');
+      return '<div class="' + cls + '"><b>' + fmt(r.sec) + '</b><i style="height:' + Math.max(8, Math.round(r.sec / mx * 72)) + 'px"></i>' + (r.ok === r.n ? '全對' : '錯 ' + (r.n - r.ok)) + '</div>';
+    }).join('');
+    el.innerHTML = '<h3>成長足跡（最近 ' + rows.length + ' 回，秒數）</h3><p></p><div class="trailbars" role="img" aria-label="最近 ' + rows.length + ' 回的完成秒數"></div>';
+    el.querySelector('p').textContent = sum;
+    el.querySelector('.trailbars').innerHTML = bars;
+  }
 
   /* ---------- 注音 ----------
    * 有 zhuyin 旗標的單元（乘法）預設開注音，標題列的「注音」鍵可以開關，選擇記在這台裝置。
@@ -2469,6 +2812,7 @@ body.playing { overflow: hidden; }
       var expr = inline ? q.text.split('（　）').join(INP.replace('class="ans"', 'class="ans inl"')) : q.text + (q.ask ? '' : ' =');
       li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span><span class="expr' + (q.ask ? ' ask' : '') + (inline ? ' inline' : '') + '">' + expr + '</span>' +
         (many && !inline ? '<span class="pairrow">' + INP + '<span class="times" aria-hidden="true">×</span>' + INP + '</span>' : (many ? '' : INP)) +
+        (q.op === '+' ? MathTenFrame.render(q.a, q.b) : '') +      // 加法題：下面擺出被加數、加數的十格陣
         '<span class="fb"></span>';
       var inps = li.querySelectorAll('input');
       Array.prototype.forEach.call(inps, function (inp, j) {
@@ -2479,7 +2823,7 @@ body.playing { overflow: hidden; }
       g.appendChild(li);
     });
     g.classList.toggle('locked', S.phase === 'ready');
-    g.classList.toggle('wide', S.qs.some(function (q) { return q.ask; }));   // 文字題的題卡比較寬
+    g.classList.toggle('wide', S.qs.some(function (q) { return q.ask || q.op === '+'; }));   // 文字題的題卡比較寬
     $('lockNote').hidden = S.phase !== 'ready';
   }
 
@@ -2503,8 +2847,8 @@ body.playing { overflow: hidden; }
     setMeterTier(-1);
     var best = S.R.rewards[0];
     $('clockNote').textContent = '全部答對、' + S.R.timeLimit + ' 秒內交卷，就能玩「作答時間的 1/5」的遊戲。';
-    renderStats(); renderTiers(); renderGrid(); renderControls();
-    applyZy();
+    renderStats(); renderTrail(); renderTiers(); renderGrid(); renderControls();
+    applyZy(); applyTf();
   }
 
   function newSet() {
@@ -2576,6 +2920,8 @@ body.playing { overflow: hidden; }
       if (ok) correct++;
       cards[i].classList.add(ok ? 'ok' : 'ng');
       cards[i].querySelector('.fb').textContent = ok ? '✓ 答對了' : '✗ 答案是 ' + (q.answers ? q.answers.join(q.tag === 'P' ? ' × ' : '、') : q.answer) + (q.why ? '。' + q.why : '');
+      var mk = !ok && q.op === '+' && MathTenFrame.makeTen(q.a, q.b);      // 答錯的加法：畫出「湊十」圖
+      if (mk) cards[i].querySelector('.fb').insertAdjacentHTML('beforebegin', mk.html);
     });
     var n = S.qs.length, allOk = correct === n;
     var nbRes = null;     // 錯題本：記錄這回答錯的題目，也讓以前錯過、這次答對的題目累計畢業
@@ -2595,7 +2941,7 @@ body.playing { overflow: hidden; }
     $('hint').textContent = '';
     setMeterTier(C.rewardFor(S.R, true, S.elapsed));   // 計時條顏色只看時間，不管對錯
     $('clockNote').textContent = '完成時間：' + fmt(S.elapsed) + ' 秒';
-    renderStats(); renderControls();
+    renderStats(); renderTrail(); renderControls();
     showResult(correct, n, allOk, medal, newBest, nbRes);
   }
 
