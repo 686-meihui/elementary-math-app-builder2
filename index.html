@@ -227,6 +227,14 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 /* 交卷後答錯的格子要看得出來（要比步驟顏色的框線優先） */
 .vc .ans.box.bad, .vc.s1 .ans.box.bad, .vc.s2 .ans.box.bad, .vc.s3 .ans.box.bad { border-color: var(--bad); border-width: 3px; background: color-mix(in srgb, var(--bad) 14%, var(--bg)); }
 
+/* 四位數 × 一位數：多一欄（萬千百十個） */
+.grid.vwide4 { grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); }
+.vert.v4 { grid-template-columns: 4.4em repeat(5, minmax(0, 46px)); gap: 4px 5px; }
+.vert.v4 .vl { font-size: .8rem; }
+.vert.v4 .vl.s1, .vert.v4 .vl.s2, .vert.v4 .vl.s3 { font-size: 1.2rem; }
+.vert.v4 .vd { font-size: 1.5rem; }
+@media (max-width: 420px) { .vert.v4 { grid-template-columns: 3.8em repeat(5, minmax(0, 42px)); gap: 4px; } .vert.v4 .ans.box { font-size: 1.3rem; } }
+
 /* 獎勵系統：標題列、獎勵說明、分級計時條、金銀銅獎杯、我的紀錄（月曆與清單） */
 :root {
   --silver-a: #f1f5f6; --silver-b: #8c9ea3;
@@ -1184,7 +1192,7 @@ body.has-vpad .bk { padding-bottom: 180px; }
     if (q.ask) {
       var t = { a: q.a, op: q.op, b: q.b, tag: q.tag || '', text: q.ask, ask: true, why: q.why || '' };
       if (q.answers) { t.answers = q.answers.slice(); t.answer = null; } else t.answer = q.answer;
-      if (q.vert) t.vert = true;       // 直式題（三位數乘以一位數）：每個空格一個數字，由介面畫成直式
+      if (q.vert) t.vert = q.vert;       // 直式題（三位數乘以一位數）：每個空格一個數字，由介面畫成直式
       return t;
     }
     var o = ops[q.op];
@@ -2220,7 +2228,7 @@ var MathShelf = (function () {
       icon: svg('<rect x="22" y="52" width="76" height="16" rx="8" fill="#fff"/><circle cx="36" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="60" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="84" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="36" cy="94" r="8" fill="#fff" opacity=".35"/><circle cx="60" cy="94" r="8" fill="#fff" opacity=".35"/>') },
     { id: 'add', title: '加法', blurb: '加法與十格陣', color: '#2f7de1', ink: '#ffffff', mods: ['add-tenframe'],
       icon: svg('<rect x="22" y="52" width="76" height="16" rx="8" fill="#fff"/><rect x="52" y="22" width="16" height="76" rx="8" fill="#fff"/>') },
-    { id: 'mul', title: '九九乘法', blurb: '九九乘法、被乘數與乘數、三位數乘一位數', color: '#8b5cf6', ink: '#ffffff', mods: ['times-table', 'mul-roles', 'mul-three-digit'],
+    { id: 'mul', title: '九九乘法', blurb: '九九乘法、被乘數與乘數、三位數乘一位數、四位數乘一位數', color: '#8b5cf6', ink: '#ffffff', mods: ['times-table', 'mul-roles', 'mul-three-digit', 'mul-four-digit'],
       icon: svg('<path d="M34 34 L86 86 M86 34 L34 86" stroke="#fff" stroke-width="16" stroke-linecap="round"/>') },
     { id: 'blocks', title: '積木乘法', blurb: '用積木看見乘法', color: '#ffd23f', ink: '#3a2d00', view: 'blocks',
       icon: svg('<rect x="18" y="18" width="40" height="40" rx="6" fill="#2f7de1"/><rect x="62" y="18" width="40" height="40" rx="6" fill="#ff8a3d"/><rect x="18" y="62" width="40" height="40" rx="6" fill="#20b486"/><rect x="62" y="62" width="40" height="40" rx="6" fill="#e3489b"/>') },
@@ -3334,6 +3342,118 @@ var MathPad = (function () {
   });
 })();
 
+/* 單元模組：四位數乘以一位數（直式：前兩位、後兩位各算一列，再相加）
+ *
+ * 做法（例 3426 × 7，被乘數 = 千 3、百 4、十 2、個 6）：
+ *   把四位數拆成「前兩位 34」和「後兩位 26」，各乘以乘數，再把兩列相加（和三位數乘以一位數的算法一脈相承）。
+ *   步驟 1（前兩位 × 乘數，位置在萬、千、百）：
+ *       百位數字 4 × 7 = 28 → 百位格寫 8，進位 2 記在千位上方的小格（先不加進去）；
+ *       千位數字 3 × 7 = 21 → 萬、千兩格寫 2、1（只有一位數時萬位寫 0）。後面的十、個位用淡色 0 提示（34 × 7 = 238，其實是 23800）。
+ *   步驟 2（後兩位 × 乘數，位置在百、十、個）：
+ *       個位數字 6 × 7 = 42 → 個位格寫 2，進位 4 記在十位上方的小格；
+ *       十位數字 2 × 7 = 14 → 百、十兩格寫 1、4。
+ *   步驟 3：兩列相加，從個位開始，十位、千位要把各自上方的進位一起加進去：個 2、十 4+4=8、百 8+1=9、千 1+2=3、萬 2 → 23982。
+ *   進位只是「記著」，到步驟 3 才加（和三位數單元相同，老師 2026-12 定案）。
+ *
+ * 規則解讀（改規則請同步更新 references/module-api.md）：
+ *   - 被乘數是四位數（千位 1～9，其餘各位 0～9，可以有 0），乘數 2～9。
+ *   - 答案至少 10000（步驟 3 剛好五格填滿，萬位不會是 0）。
+ *   - 13 個格子，每格一個數字。答案順序（也是游標自動跳的順序）：
+ *       步驟 1：進位 → 百位 → 萬位 → 千位；步驟 2：進位 → 個位 → 百位 → 十位；步驟 3：個 → 十 → 百 → 千 → 萬。
+ *   - 進位格每題都有，沒有進位就填 0。同一頁不重複；答案至少 6 種。
+ */
+(function () {
+  var kit = MathCore.kit;
+  var COUNT = 10;
+  var REWARDS = [{ limit: 360, medal: '金' }, { limit: 540, medal: '銀' }, { limit: 720, medal: '銅' }];
+
+  function two(n) { return [Math.floor(n / 10), n % 10]; }
+  function digitsOf(n, len) { var s = String(n); while (s.length < len) s = '0' + s; return s.split('').map(Number); }
+
+  // 13 個格子的答案（出題用）
+  function cells(a, b, c, e, m) {
+    var total = (a * 1000 + b * 100 + c * 10 + e) * m;
+    return [Math.floor(b * m / 10), (b * m) % 10].concat(two(a * m), [Math.floor(e * m / 10), (e * m) % 10], two(c * m), digitsOf(total, 5).reverse());
+  }
+
+  function build(n, m) {
+    var a = Math.floor(n / 1000), b = Math.floor(n / 100) % 10, c = Math.floor(n / 10) % 10, e = n % 10, total = n * m;
+    var k1 = Math.floor(b * m / 10), k2 = Math.floor(e * m / 10);
+    return {
+      a: n, op: '*', b: m, vert: 4,
+      answers: cells(a, b, c, e, m),
+      ask: n + ' × ' + m,
+      why: '步驟 1：前兩位 ' + a + b + '：' + b + ' × ' + m + ' = ' + b * m + '，百位寫 ' + (b * m) % 10 + '、進位 ' + k1 + '（記在千位上方）；' + a + ' × ' + m + ' = ' + a * m + '，萬、千寫 ' + two(a * m).join('、') +
+        '。步驟 2：後兩位 ' + c + e + '：' + e + ' × ' + m + ' = ' + e * m + '，個位寫 ' + (e * m) % 10 + '、進位 ' + k2 + '（記在十位上方）；' + c + ' × ' + m + ' = ' + c * m + '，百、十寫 ' + two(c * m).join('、') +
+        '。步驟 3：從個位加起，十位、千位要把進位一起加：' + (a * m * 1000 + (b * m % 10) * 100) + ' + ' + (k1 * 1000) + ' + ' + (c * m * 10 + (e * m) % 10) + ' + ' + (k2 * 10) + ' = ' + total + '。所以 ' + n + ' × ' + m + ' = ' + total
+    };
+  }
+
+  function makeQ(rng) {
+    for (var t = 0; t < 5000; t++) {
+      var n = kit.int(rng, 1000, 9999), m = kit.int(rng, 2, 9);
+      if (n * m >= 10000) return build(n, m);
+    }
+    throw new Error('四位數乘以一位數出題失敗');
+  }
+
+  // 獨立檢查：讀題目文字，用「逐欄相加」重算 13 個格子
+  function validate(q) {
+    var mt = /^(\d{4}) × (\d)$/.exec(q.text || '');
+    if (!mt || q.op !== '*' || q.vert !== 4 || !q.ask) return false;
+    var s = mt[1], m = +mt[2];
+    if (s.charAt(0) === '0' || +s !== q.a || m !== q.b || m < 2 || +s * m < 10000) return false;
+    var a = +s.charAt(0), b = +s.charAt(1), c = +s.charAt(2), e = +s.charAt(3);
+    var k1 = Math.floor(b * m / 10), k2 = Math.floor(e * m / 10);
+    var cols = [(e * m) % 10, (c * m) % 10 + k2, (b * m) % 10 + Math.floor(c * m / 10), (a * m) % 10 + k1, Math.floor(a * m / 10)];   // 個、十、百、千、萬 各欄的和
+    var sum = [], k = 0;
+    cols.forEach(function (v) { v += k; sum.push(v % 10); k = Math.floor(v / 10); });
+    if (k !== 0 || sum[4] === 0) return false;
+    var tot = 0; for (var i = 4; i >= 0; i--) tot = tot * 10 + sum[i];
+    if (tot !== +s * m) return false;
+    var want = [k1, (b * m) % 10].concat(two(a * m), [k2, (e * m) % 10], two(c * m), sum);
+    return Array.isArray(q.answers) && q.answers.length === 13 && q.answers.every(function (x, i) { return x === want[i]; });
+  }
+
+  var xs = function (n, m, answers, text) { return { a: n, op: '*', b: m, vert: 4, text: text || n + ' × ' + m, ask: true, answers: answers, answer: null }; };
+
+  MathCore.register({
+    id: 'mul-four-digit',
+    title: '四位數乘以一位數',
+    mistakes: true,
+    zhuyin: true,
+    trail: true,
+    grade: '四位數 × 一位數・前兩位、後兩位各一列',
+    tip: '步驟 1：前兩位 × 乘數；步驟 2：後兩位 × 乘數；步驟 3：兩列相加。進位先記在小格，步驟 3 才加。',
+    pages: [{
+      id: 'p1', title: '第 1 頁', subtitle: '兩列相加', count: COUNT, rewards: REWARDS, minDistinctAnswers: 6,
+      desc: '四位數乘以一位數，10 題。步驟 1：前兩位乘以乘數，寫在萬、千、百位，進位先記在千位上方的小格；步驟 2：後兩位乘以乘數，寫在百、十、個位，進位先記在十位上方的小格；步驟 3：兩列相加（從個位加起，千位和十位要把進位一起加），就是答案。',
+      generate: function (rng) { return kit.unique(COUNT, function () { return makeQ(rng); }); },
+      validate: validate,
+      check: function (qs) {
+        var errs = [];
+        qs.forEach(function (q, i) { if (!q.why) errs.push('第 ' + (i + 1) + ' 題沒有說明'); });
+        return errs;
+      },
+      selfTest: {
+        good: [xs(3426, 7, [2, 8, 2, 1, 4, 2, 1, 4, 2, 8, 9, 3, 2]), xs(2305, 6, [1, 8, 1, 2, 3, 0, 0, 0, 0, 3, 8, 3, 1]), xs(9999, 9, [8, 1, 8, 1, 8, 1, 8, 1, 1, 9, 9, 9, 8]), xs(5000, 2, [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1])],
+        bad: [
+          xs(3426, 7, [2, 8, 2, 1, 4, 2, 1, 4, 2, 8, 9, 3, 3]),   // 總和錯
+          xs(3426, 7, [0, 8, 2, 1, 4, 2, 1, 4, 2, 8, 9, 3, 2]),   // 步驟 1 進位寫 0（4 × 7 = 28 要進 2）
+          xs(3426, 7, [2, 8, 2, 2, 4, 2, 1, 4, 2, 8, 9, 3, 2]),   // 步驟 1 千位錯
+          xs(3426, 7, [2, 8, 2, 1, 0, 2, 1, 4, 2, 8, 9, 3, 2]),   // 步驟 2 進位寫 0（6 × 7 = 42 要進 4）
+          xs(3426, 7, [2, 8, 2, 1, 4, 2, 4, 1, 2, 8, 9, 3, 2]),   // 步驟 2 百位與十位顛倒
+          xs(3426, 7, [2, 8, 2, 1, 4, 2, 1, 4, 2, 3, 9, 8, 2]),   // 步驟 3 十位、千位寫反
+          xs(3426, 7, [2, 8, 2, 1, 4, 2, 1, 4, 2, 8, 9, 3]),      // 少一格
+          xs(1111, 2, [0, 2, 0, 2, 0, 2, 0, 2, 2, 2, 2, 2, 0]),   // 答案不到 10000
+          xs(3426, 7, [2, 8, 2, 1, 4, 2, 1, 4, 2, 8, 9, 3, 2], '3462 × 7'),   // 題目文字和被乘數不符
+          xs(3426, 1, [0, 4, 0, 3, 0, 6, 0, 2, 6, 2, 4, 3, 0])     // 乘數不是 2～9
+        ]
+      }
+    }]
+  });
+})();
+
 /* blocks.js — 「積木乘法」一本書：把乘法算式排成積木（湊十、補十、十條、百板），有逐步動畫、想像模式、練習與計時挑戰。
  * 資料（挑戰紀錄）存在這台裝置的 localStorage（blockMul.records.v1），與練習系統的紀錄分開。 */
 (function () {
@@ -4166,6 +4286,32 @@ var MathPad = (function () {
     return h + '</div>';
   }
 
+  /* 直式（四位數 × 一位數）：6 欄（說明 + 萬千百十個）；前兩位一列、後兩位一列，各有一個進位小格，最後相加。順序 = 答案順序 */
+  function vert4HTML(q, INP) {
+    var d = String(q.a).split(''), cols = ['萬', '千', '百', '十', '個'];
+    var CB = INP.replace('class="ans box"', 'class="ans box cbox"');
+    function cell(c, r, html, cls) { return '<span class="vc ' + (cls || '') + '" style="grid-column:' + c + ';grid-row:' + r + '">' + html + '</span>'; }
+    var h = '<div class="vert v4" role="group" aria-label="直式 ' + q.a + ' × ' + q.b + '">';
+    cols.forEach(function (n, k) { h += cell(k + 2, 1, n, 'vh'); });
+    h += cell(1, 2, '被乘數', 'vl');
+    d.forEach(function (x, k) { h += cell(k + 3, 2, x, 'vd ' + (k < 2 ? 's1' : 's2')); });
+    h += cell(1, 3, '乘數', 'vl') + cell(6, 3, q.b, 'vd') + cell(2, 3, '×', 'vx');
+    h += '<span class="vrule" style="grid-row:4"></span>';
+    // 步驟 1：前兩位 × 乘數（位置在萬、千、百；後面兩格淡色 0）。進位 → 百位 → 萬位 → 千位
+    h += '<span class="vcap s1" style="grid-row:5">① 前兩位 × 乘數（進位先記在千位上方）</span>';
+    h += cell(1, 6, '進位', 'vl vcarry') + cell(1, 7, '①', 'vl s1');
+    h += cell(3, 6, CB, 's1 vcarry') + cell(4, 7, INP, 's1') + cell(2, 7, INP, 's1') + cell(3, 7, INP, 's1');
+    h += cell(5, 7, '0', 'vz') + cell(6, 7, '0', 'vz');
+    // 步驟 2：後兩位 × 乘數（位置在百、十、個）。進位 → 個位 → 百位 → 十位
+    h += '<span class="vcap s2" style="grid-row:8">② 後兩位 × 乘數（進位先記在十位上方）</span>';
+    h += cell(1, 9, '進位', 'vl vcarry') + cell(1, 10, '②', 'vl s2');
+    h += cell(5, 9, CB, 's2 vcarry') + cell(6, 10, INP, 's2') + cell(4, 10, INP, 's2') + cell(5, 10, INP, 's2');
+    h += '<span class="vrule" style="grid-row:11"></span>';
+    h += '<span class="vcap s3" style="grid-row:12">③ 上下相加（千位、十位要把進位一起加）</span>' + cell(1, 13, '③', 'vl s3');
+    for (var i = 4; i >= 0; i--) h += cell(i + 2, 13, INP, 's3');      // 個 → 十 → 百 → 千 → 萬
+    return h + '</div>';
+  }
+
   function renderGrid() {
     var g = $('grid');
     g.innerHTML = '';
@@ -4180,7 +4326,7 @@ var MathPad = (function () {
       // 多步驟的題目（句子裡標了 ①②③，例如三位數減法的三步驟）：每一步自成一行，題幹「：」前面也單獨一行
       if (inline && q.text.indexOf('①') >= 0) expr = expr.split(/(?<=：)|(?=[①②③]|答案)/).map(function (s) { return '<span class="ln">' + s + '</span>'; }).join('');
       if (q.vert) {
-        li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span>' + vertHTML(q, INP.replace('class="ans"', 'class="ans box"')) + '<span class="fb"></span>';
+        li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span>' + (q.vert === 4 ? vert4HTML : vertHTML)(q, INP.replace('class="ans"', 'class="ans box"')) + '<span class="fb"></span>';
       } else
       li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span><span class="expr' + (q.ask ? ' ask' : '') + (inline ? ' inline' : '') + '">' + expr + '</span>' +
         (many && !inline ? '<span class="pairrow">' + INP + '<span class="times" aria-hidden="true">×</span>' + INP + '</span>' : (many ? '' : INP)) +
@@ -4189,7 +4335,8 @@ var MathPad = (function () {
       var inps = li.querySelectorAll('input');
       Array.prototype.forEach.call(inps, function (inp, j) {
         inp.id = 'ans' + i + (j ? String.fromCharCode(97 + j) : '');   // ans3, ans3b, ans3c, ans3d
-        if (q.vert) inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + (j < 4 ? '步驟 1 ' + ['百位上方的進位', '十位', '千位', '百位'][j] : j < 6 ? '步驟 2 ' + ['十位', '個位'][j - 4] : '步驟 3 ' + ['個位', '十位', '百位', '千位'][j - 6]));
+        if (q.vert === 4) inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + ['步驟 1 千位上方的進位', '步驟 1 百位', '步驟 1 萬位', '步驟 1 千位', '步驟 2 十位上方的進位', '步驟 2 個位', '步驟 2 百位', '步驟 2 十位', '步驟 3 個位', '步驟 3 十位', '步驟 3 百位', '步驟 3 千位', '步驟 3 萬位'][j]);
+        else if (q.vert) inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + (j < 4 ? '步驟 1 ' + ['百位上方的進位', '十位', '千位', '百位'][j] : j < 6 ? '步驟 2 ' + ['十位', '個位'][j - 4] : '步驟 3 ' + ['個位', '十位', '百位', '千位'][j - 6]));
         else inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題' + (many ? (inline ? ' 第 ' + (j + 1) + ' 個空格' : (j ? ' 第二格（乘數）' : ' 第一格（被乘數）')) : ' ' + q.text + (q.ask ? '' : ' 等於')));
         S.fields.push({ q: i, id: inp.id, ans: many ? q.answers[j] : q.answer });
       });
@@ -4197,7 +4344,8 @@ var MathPad = (function () {
     });
     g.classList.toggle('locked', S.phase === 'ready');
     g.classList.toggle('wide', S.qs.some(function (q) { return q.ask || q.op === '+'; }));
-    g.classList.toggle('vwide', S.qs.some(function (q) { return q.vert; }));   // 文字題的題卡比較寬
+    g.classList.toggle('vwide', S.qs.some(function (q) { return q.vert; }));
+    g.classList.toggle('vwide4', S.qs.some(function (q) { return q.vert === 4; }));   // 文字題的題卡比較寬
     $('lockNote').hidden = S.phase !== 'ready';
   }
 
