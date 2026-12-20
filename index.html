@@ -3232,7 +3232,7 @@ var MathPad = (function () {
  *   - 被乘數是三位數，乘數是 2～9 的一位數。
  *   - 每一格只填一個數字，格子數固定：步驟 1 三格＋百位上方的進位格、步驟 2 兩格、步驟 3 四格，共 10 格。
  *   - 進位格每題都有（沒有進位就填 0），這樣畫面不會洩漏「這題要不要進位」。
- *   - 答案順序（也是游標自動跳的順序）＝ 計算順序：步驟 1 的十位 → 進位 → 百位 → 千位；步驟 2 十位 → 個位；步驟 3 千 → 百 → 十 → 個。
+ *   - 答案順序（也是游標自動跳的順序）＝ 計算順序：步驟 1 的進位 → 十位 → 千位 → 百位（個位乘完先記進位，寫十位，再把 十位數字 × 乘數 + 進位 算出的兩位數由左到右寫在千、百）；步驟 2 十位 → 個位；步驟 3 千 → 百 → 十 → 個。
  *     所以出題時要讓格子剛好填滿，不會出現「前面要補 0 或空著」的疑問：
  *       步驟 1 的積要是三位數（前兩位 × 乘數 ≥ 100），步驟 2 的積要是兩位數（個位 × 乘數 ≥ 10）；
  *       這樣答案一定是四位數（≥ 1000）。
@@ -3250,7 +3250,7 @@ var MathPad = (function () {
     var ab = Math.floor(a / 10), c = a % 10, p1 = ab * d, p2 = c * d, total = a * d, carry = Math.floor((ab % 10) * d / 10);
     return {
       a: a, op: '*', b: d, vert: true,
-      answers: [p1 % 10, carry, Math.floor(p1 / 10) % 10, Math.floor(p1 / 100)].concat(digitsOf(p2, 2), digitsOf(total, 4)),
+      answers: [carry, p1 % 10, Math.floor(p1 / 100), Math.floor(p1 / 10) % 10].concat(digitsOf(p2, 2), digitsOf(total, 4)),
       ask: a + ' × ' + d,
       why: '步驟 1：前兩位 ' + ab + ' × ' + d + ' = ' + p1 + '（個位 ' + (ab % 10) + ' × ' + d + ' = ' + (ab % 10) * d + '，寫 ' + (p1 % 10) + '、進位 ' + carry + '），寫在千、百、十位；步驟 2：個位 ' + c + ' × ' + d + ' = ' + p2 + '，寫在十、個位；步驟 3：' + p1 + '0 + ' + p2 + ' = ' + total + '。所以 ' + a + ' × ' + d + ' = ' + total
     };
@@ -3275,7 +3275,7 @@ var MathPad = (function () {
     var p1 = String(ab * d), p2 = String(c * d), tot = String(ab * d * 10 + c * d);
     if (p1.length !== 3 || p2.length !== 2 || tot.length !== 4 || +tot !== +s * d) return false;
     var carry = Math.floor((ab % 10) * d / 10);                          // 十位數字 × 乘數 的進位（個位數字 × 乘數 ÷ 10 的商）
-    var want = [+p1.charAt(2), carry, +p1.charAt(1), +p1.charAt(0)].concat(p2.split('').map(Number), tot.split('').map(Number));
+    var want = [carry, +p1.charAt(2), +p1.charAt(0), +p1.charAt(1)].concat(p2.split('').map(Number), tot.split('').map(Number));
     if (+p1.charAt(1) !== ((Math.floor(ab / 10) * d + carry) % 10)) return false;   // 百位 = 十位數字 × 乘數 + 進位 的個位
     return Array.isArray(q.answers) && q.answers.length === 10 && q.answers.every(function (x, i) { return x === want[i]; });
   }
@@ -3301,18 +3301,18 @@ var MathPad = (function () {
         return errs;
       },
       selfTest: {
-        good: [xs(234, 5, [5, 1, 1, 1, 2, 0, 1, 1, 7, 0]), xs(789, 6, [8, 4, 6, 4, 5, 4, 4, 7, 3, 4]), xs(468, 3, [8, 1, 3, 1, 2, 4, 1, 4, 0, 4]), xs(623, 4, [8, 0, 4, 2, 1, 2, 2, 4, 9, 2])],
+        good: [xs(234, 5, [1, 5, 1, 1, 2, 0, 1, 1, 7, 0]), xs(789, 6, [4, 8, 4, 6, 5, 4, 4, 7, 3, 4]), xs(468, 3, [1, 8, 1, 3, 2, 4, 1, 4, 0, 4]), xs(623, 4, [0, 8, 2, 4, 1, 2, 2, 4, 9, 2])],
         bad: [
-          xs(234, 5, [5, 1, 1, 1, 2, 0, 1, 1, 7, 1]),              // 總和錯
-          xs(234, 5, [5, 1, 1, 0, 2, 0, 1, 1, 7, 0]),              // 步驟 1 的千位錯
-          xs(234, 5, [5, 0, 1, 1, 2, 0, 1, 1, 7, 0]),              // 進位寫 0（3 × 5 = 15 要進 1）
-          xs(234, 5, [1, 1, 5, 1, 2, 0, 1, 1, 7, 0]),              // 十位與百位顛倒（還是舊的左到右順序）
-          xs(234, 5, [5, 1, 1, 1, 0, 2, 1, 1, 7, 0]),              // 步驟 2 的十位、個位顛倒
-          xs(234, 5, [5, 1, 1, 1, 2, 0, 1, 1, 7]),                 // 少一格
-          xs(121, 4, [4, 0, 8, 0, 0, 4, 0, 4, 8, 4]),              // 前兩位 × 乘數不到三位數
-          xs(203, 3, [0, 0, 6, 0, 0, 9, 0, 6, 0, 9]),              // 個位 × 乘數不到兩位數
-          xs(234, 5, [5, 1, 1, 1, 2, 0, 1, 1, 7, 0], '243 × 5'),   // 題目文字和被乘數不符
-          xs(234, 1, [4, 0, 3, 2, 0, 4, 0, 2, 3, 4])               // 乘數不是 2～9
+          xs(234, 5, [1, 5, 1, 1, 2, 0, 1, 1, 7, 1]),              // 總和錯
+          xs(234, 5, [1, 5, 0, 1, 2, 0, 1, 1, 7, 0]),              // 步驟 1 的千位錯
+          xs(234, 5, [0, 5, 1, 1, 2, 0, 1, 1, 7, 0]),              // 進位寫 0（3 × 5 = 15 要進 1）
+          xs(234, 5, [1, 1, 5, 1, 2, 0, 1, 1, 7, 0]),              // 十位與千位顛倒
+          xs(234, 5, [1, 5, 1, 1, 0, 2, 1, 1, 7, 0]),              // 步驟 2 的十位、個位顛倒
+          xs(234, 5, [1, 5, 1, 1, 2, 0, 1, 1, 7]),                 // 少一格
+          xs(121, 4, [0, 8, 0, 4, 0, 4, 0, 4, 8, 4]),              // 前兩位 × 乘數不到三位數
+          xs(203, 3, [0, 6, 0, 0, 0, 9, 0, 6, 0, 9]),              // 個位 × 乘數不到兩位數
+          xs(234, 5, [1, 5, 1, 1, 2, 0, 1, 1, 7, 0], '243 × 5'),   // 題目文字和被乘數不符
+          xs(234, 1, [0, 4, 2, 3, 0, 4, 0, 2, 3, 4])               // 乘數不是 2～9
         ]
       }
     }]
@@ -4138,10 +4138,10 @@ var MathPad = (function () {
     d.forEach(function (x, k) { h += cell(k + 3, 2, x, 'vd ' + (k < 2 ? 's1' : 's2')); });
     h += cell(1, 3, '乘數', 'vl') + cell(5, 3, q.b, 'vd') + cell(2, 3, '×', 'vx');
     h += '<span class="vrule" style="grid-row:4"></span>';
-    // 空格的順序 = 答案順序 = 計算順序：步驟 1 十位 → 進位（在百位上方）→ 百位 → 千位；步驟 2 十位 → 個位；步驟 3 千 → 百 → 十 → 個
+    // 空格的順序 = 答案順序 = 計算順序：步驟 1 進位（在百位上方）→ 十位 → 千位 → 百位；步驟 2 十位 → 個位；步驟 3 千 → 百 → 十 → 個
     h += '<span class="vcap s1" style="grid-row:5">① 前兩位 × 乘數（三格，百位上方是進位）</span>';
     h += cell(1, 6, '進位', 'vl vcarry') + cell(1, 7, '①', 'vl s1');
-    h += cell(4, 7, INP, 's1') + cell(3, 6, INP.replace('class="ans box"', 'class="ans box cbox"'), 's1 vcarry') + cell(3, 7, INP, 's1') + cell(2, 7, INP, 's1');
+    h += cell(3, 6, INP.replace('class="ans box"', 'class="ans box cbox"'), 's1 vcarry') + cell(4, 7, INP, 's1') + cell(2, 7, INP, 's1') + cell(3, 7, INP, 's1');
     h += cell(5, 7, '0', 'vz');
     h += '<span class="vcap s2" style="grid-row:8">② 個位 × 乘數（兩格）</span>' + cell(1, 9, '②', 'vl s2');
     for (var i = 0; i < 2; i++) h += cell(i + 4, 9, INP, 's2');
@@ -4174,7 +4174,7 @@ var MathPad = (function () {
       var inps = li.querySelectorAll('input');
       Array.prototype.forEach.call(inps, function (inp, j) {
         inp.id = 'ans' + i + (j ? String.fromCharCode(97 + j) : '');   // ans3, ans3b, ans3c, ans3d
-        if (q.vert) inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + (j < 4 ? '步驟 1 ' + ['十位', '百位上方的進位', '百位', '千位'][j] : j < 6 ? '步驟 2 ' + ['十位', '個位'][j - 4] : '步驟 3 ' + ['千位', '百位', '十位', '個位'][j - 6]));
+        if (q.vert) inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題 ' + (j < 4 ? '步驟 1 ' + ['百位上方的進位', '十位', '千位', '百位'][j] : j < 6 ? '步驟 2 ' + ['十位', '個位'][j - 4] : '步驟 3 ' + ['千位', '百位', '十位', '個位'][j - 6]));
         else inp.setAttribute('aria-label', '第 ' + (i + 1) + ' 題' + (many ? (inline ? ' 第 ' + (j + 1) + ' 個空格' : (j ? ' 第二格（乘數）' : ' 第一格（被乘數）')) : ' ' + q.text + (q.ask ? '' : ' 等於')));
         S.fields.push({ q: i, id: inp.id, ans: many ? q.answers[j] : q.answer });
       });
