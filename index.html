@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>國小數學練習</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Baloo+2:wght@600;800&display=swap">
 <style>
 /* 版面：標題＋單元／頁籤 → 說明與紀錄 → 黏在上方的計時列 → 題卡格狀排列 → 結果區 */
 :root {
@@ -193,6 +193,8 @@ h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 900; line-he
 
 /* 空格在句子裡（看算式填空） */
 .expr.ask.inline { line-height: 2.3; }
+.expr.ask.inline .ln { display: block; }
+.expr.ask.inline .ln:first-child { font-size: 1.25rem; line-height: 1.7; }
 .expr.ask.inline .ans { display: inline-block; width: 2.7em; min-height: 36px; margin: 0 3px; vertical-align: middle; font-size: 1.1rem; }
 
 /* 獎勵系統：標題列、獎勵說明、分級計時條、金銀銅獎杯、我的紀錄（月曆與清單） */
@@ -331,6 +333,11 @@ body.zy-on .expr.ask { line-height: 2.5; }
 body.zy-on .chip, body.zy-on .btn, body.zy-on .tab, body.zy-on .tiers li { line-height: 1.5; }
 body.zy-on .no, body.zy-on .logstats dt, body.zy-on .stats dt { line-height: 1.6; }
 #btnZy[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+/* 書架與自訂畫面（積木乘法、印度數學） */
+body.zy-on .bk, body.zy-on .shelfpage { line-height: 1.9; }
+body.zy-on .bk button, body.zy-on .bk label, body.zy-on .bk a, body.zy-on .sbook { line-height: 1.6; }
+body.zy-on .stitle { line-height: 1.7; }
 
 /* 十格陣：框框與點點。藍＝被加數、橘＝加數（暗色模式另有亮一點的顏色，且不靠顏色也能分辨：兩列有文字標籤） */
 :root { --tfa: #2563b8; --tfb: #d9730d; --tfc: 10px; }
@@ -507,6 +514,186 @@ body.playing { overflow: hidden; }
   #gMeter, #gProg { transition: none; }
 }
 
+/* 首頁書架 */
+.shelfpage { max-width: 980px; margin: 0 auto; padding-block: 20px 48px; }
+.shelfpage .stop { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.shelfpage h1 { margin: 0; font-size: 2rem; line-height: 1.2; }
+.shelfpage .sacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sbooks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 18px; padding: 8px 6px 0; }
+.sbook { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--ink); position: relative; padding-bottom: 14px; }
+.sbook::after { content: ""; position: absolute; left: -10px; right: -10px; bottom: 0; height: 10px; border-radius: 4px; background: linear-gradient(#b98b5a, #8d6537); box-shadow: 0 3px 0 rgba(0,0,0,.18); }
+.scover { position: relative; aspect-ratio: 3 / 4; border-radius: 6px 14px 14px 6px; background: var(--bk); color: var(--bi); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; box-shadow: inset 8px 0 0 rgba(0,0,0,.16), 0 6px 10px rgba(0,0,0,.18); transition: transform .12s; }
+.sbook:hover .scover, .sbook:focus-visible .scover { transform: translateY(-6px); }
+.sicon svg { width: 64%; max-width: 96px; height: auto; display: block; margin: 0 auto; }
+.stitle { font-weight: 900; font-size: 1.15rem; text-align: center; line-height: 1.25; }
+.sblurb { font-size: .85rem; color: var(--muted); text-align: center; min-height: 2.6em; }
+@media (max-width: 520px) { .sbooks { grid-template-columns: repeat(2, 1fr); } .shelfpage h1 { font-size: 1.6rem; } }
+/* 自訂畫面（積木乘法、印度數學）上方的「回書架」 */
+.bk .nav { display: flex; padding: 10px 0; }
+.bk .nav a { color: var(--acc, var(--ink)); font-weight: 700; text-decoration: none; }
+.bk { margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+/* 自訂畫面的螢幕數字鍵：貼在畫面下方 */
+.vpad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 720px; margin: 0 auto;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--surface); border: 2px solid var(--line); border-width: 2px 2px 0; border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgba(0, 0, 0, .15); }
+.vpad .key { min-height: 52px; }
+.vpad .k0 { order: 1; } .vpad .kb { order: 2; } .vpad .kn { order: 3; grid-column: span 2; }
+body.has-vpad .bk { padding-bottom: 180px; }
+.bk input[data-cur] { outline: 3px solid var(--acc); outline-offset: 2px; }
+.bk input[readonly] { cursor: pointer; caret-color: transparent; }
+.bk .nav .zyt { margin-left: auto; }
+.bk button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* bk.css — 「積木乘法」「印度數學乘法」兩本書的樣式（原本是獨立的「數學書架」頁面）
+ * build.js 會把每條規則自動加上 .bk 前綴（scopeCss），所以這裡寫的是不含前綴的選擇器；
+ * 與主程式重名的 class 已改名：wrap→bw、top→btop、tabs→itabs、clock→bclock、note→bnote、q→bq、fb→bfb、sw→bsw。
+ * 選擇器以 :root 開頭的規則不加前綴。 */
+.bk{color-scheme:light dark;--bg:light-dark(#ffffff,#141a26);--ink:light-dark(#1d2433,#eef1f7);--mute:light-dark(#5b6476,#a7b0c2);--band:light-dark(#ffd23f,#2a2410);--bandInk:light-dark(#1d2433,#ffe9a3);--card:light-dark(#f6f7fb,#1d2433);--line:light-dark(#dfe3ec,#33405a);--acc:#ff6a2b;
+  background:var(--bg);color:var(--ink);font:16px/1.6 var(--font,"Noto Sans TC",system-ui,sans-serif);overflow-x:clip}
+:root[data-theme=light] .bk{color-scheme:light}
+:root[data-theme=dark] .bk{color-scheme:dark}
+.bk *{box-sizing:border-box;min-width:0}
+.bk .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.bk .bw{max-width:1240px;margin:0 auto}
+.bk .num{font-family:"Baloo 2","Noto Sans TC",sans-serif}
+.bk h1,.bk h2{line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+.bk h2{font-size:clamp(24px,3vw,32px)}
+.bk button,.bk input,.bk select{font:inherit;font-size:16px;color:inherit}
+.bk button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:700}
+.bk button.pri{background:var(--ink);color:var(--bg)}
+.bk button:disabled{opacity:.5;cursor:not-allowed}
+.bk button:focus-visible,.bk input:focus-visible,.bk select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.bk *,.bk *::before,.bk *::after{animation:none!important;transition:none!important}}
+
+.bk .nav{display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bk .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700}
+.bk .nav span{font-weight:700;color:var(--mute)}
+
+/* 積木乘法 */
+.bk .btop{background:var(--band);color:var(--bandInk)}
+.bk .btop h2{font-size:clamp(30px,4.6vw,46px);font-weight:900}
+.bk .btop p{max-width:62ch;margin:0 0 18px}
+.bk .ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end}
+.bk .ctl label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.bk .ctl input[readonly]{width:96px;height:52px;border-radius:12px;border:2px solid var(--bandInk);background:var(--bg);color:var(--ink);text-align:center;font-size:26px;font-family:"Baloo 2",sans-serif;font-weight:800}
+.bk .times{font-size:34px;font-weight:800;padding-bottom:6px}
+.bk .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.bk .presets button{min-height:40px;border-color:var(--bandInk);background:transparent;color:var(--bandInk);font-family:"Baloo 2",sans-serif;font-size:18px}
+.bk .split{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
+.bk .split label{display:grid;gap:2px;font-size:14px;font-weight:700;width:min(300px,100%)}
+.bk .split input[type=range]{width:100%;accent-color:var(--bandInk);height:32px}
+.bk .stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+@media(max-width:900px){.bk .stage{grid-template-columns:minmax(0,1fr)}}
+.bk .fig{position:relative;min-height:240px}
+.bk .fig>svg{display:block;width:100%}
+.bk .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.bk .bar .on{background:var(--acc);border-color:var(--acc);color:#fff}
+.bk .bnote{font-size:13px;color:var(--mute);margin:8px 0 0}
+.bk .eq{background:var(--card);border-radius:18px;padding:18px 20px}
+.bk .eq h3{margin:0 0 10px;font-size:17px}
+.bk .row{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--line)}
+.bk .bsw{width:18px;height:18px;border-radius:5px;margin-top:6px}
+.bk .big{font-size:24px;font-weight:800;line-height:1.2}
+.bk .say{font-size:14px;color:var(--mute)}
+.bk .tot{margin-top:12px;font-size:30px;font-weight:800;line-height:1.2}
+.bk .tot small{display:block;font:700 14px "Noto Sans TC",sans-serif;color:var(--mute)}
+.bk .ghost{opacity:.35}
+.bk .prac{background:var(--card)}
+.bk .pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:760px){.bk .pgrid{grid-template-columns:minmax(0,1fr)}}
+.bk .bq{font-size:clamp(40px,7vw,64px);font-weight:800;line-height:1}
+.bk .fill{display:grid;gap:10px;margin:16px 0}
+.bk .fill label{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:22px;font-weight:700}
+.bk .fill input{width:110px;height:48px;border-radius:10px;border:2px solid var(--line);background:var(--bg);text-align:center;font:800 22px "Baloo 2",sans-serif}
+.bk .fill input.ok{border-color:#1f9d55;background:light-dark(#e6f7ee,#123222)}
+.bk .fill input.no{border-color:#e03131;background:light-dark(#fdeaea,#3a1616)}
+.bk .pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bk .pbar select{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:0 10px}
+.bk .pmsg{font-weight:700;min-height:1.6em}
+.bk .steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.bk .steps li{background:var(--bg);border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.bk .steps b{display:block;font-size:17px}
+.bk .cbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0}
+.bk .cbar select{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);padding:0 10px}
+.bk .cbar label.tg{display:flex;gap:8px;align-items:center;font-weight:700;min-height:44px}
+.bk .nq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px!important;font-weight:700}
+.bk .nq label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.bk .cbar input[type=radio]{width:22px;height:22px;accent-color:var(--acc)}
+.bk .cbar input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.bk .bclock{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding:14px 18px;border-radius:16px;background:var(--band);color:var(--bandInk);margin-bottom:16px}
+.bk .bclock .t{font:800 clamp(36px,6vw,52px)/1 "Baloo 2",sans-serif;white-space:nowrap}
+.bk .bclock span{font-weight:700}
+.bk .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.bk .qc{border:2px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--bg)}
+.bk .qc.right{border-color:#1f9d55}.bk .qc.wrong{border-color:#e03131}
+.bk .qc .qn{font-size:13px;color:var(--mute);font-weight:700}
+.bk .qc .qq{font:800 30px/1.2 "Baloo 2",sans-serif;margin:2px 0 8px}
+.bk .qc .fill{margin:6px 0;gap:6px}
+.bk .qc .fill label{font-size:18px}
+.bk .qc .fill input{width:84px;height:42px;font-size:20px}
+.bk .jgrid .fill label{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 8px;align-items:center;font-size:15px}
+.bk .jgrid .fill label .bsw{width:14px;height:14px}
+.bk .jgrid .fill label input{grid-column:2}
+.bk .jgrid .fill label:not(:has(.bsw)){display:flex;font-size:18px}
+.bk .qc .bfb{font-size:14px;font-weight:700;min-height:1.4em;margin-top:6px}
+.bk .qc .bfb button{min-height:36px;font-size:14px;padding:0 10px;margin-left:6px}
+.bk .cheer{display:none;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:20px 22px;border-radius:20px;background:var(--band);color:var(--bandInk);margin:18px 0}
+.bk .cheer.on{display:grid}
+.bk .cheer h3{margin:0 0 4px;font-size:clamp(22px,3vw,30px);line-height:1.2}
+.bk .cheer p{margin:2px 0}
+@media(max-width:600px){.bk .cheer{grid-template-columns:minmax(0,1fr)}.bk .cheer svg{width:72px}}
+.bk .hist{margin-top:22px}
+.bk .hist table{width:100%;border-collapse:collapse;font-size:15px}
+.bk .hist th,.bk .hist td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+.bk .hist td.n{text-align:right;white-space:nowrap;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:17px}
+.bk .hb{height:10px;border-radius:5px;background:var(--acc)}
+
+/* 印度數學乘法 */
+.bk .itop{background:#0f766e;color:#fff}
+.bk .itop h2{font-size:clamp(30px,4.6vw,46px);font-weight:900}
+.bk .itop p{max-width:66ch;margin:0 0 16px}
+.bk .itabs{display:flex;flex-wrap:wrap;gap:8px}
+.bk .itabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #fff;color:#fff;text-decoration:none;font-weight:700}
+.bk .itabs a.on{background:#ffd23f;border-color:#ffd23f;color:#1d2433}
+.bk .sub{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bk .sub button{border-color:#fff;background:transparent;color:#fff}
+.bk .sub button.on{background:#fff;color:#0f766e}
+.bk .ictl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin-top:18px}
+.bk .ictl label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.bk .ictl input{width:110px;height:52px;border-radius:12px;border:2px solid #fff;background:var(--bg);color:var(--ink);text-align:center;font:800 26px "Baloo 2",sans-serif}
+.bk .ictl .x{font:800 34px "Baloo 2",sans-serif;padding-bottom:6px}
+.bk .ipre{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.bk .ipre button{min-height:40px;border-color:#fff;background:transparent;color:#fff;font:800 18px "Baloo 2",sans-serif}
+.bk .istage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:900px){.bk .istage{grid-template-columns:minmax(0,1fr)}}
+.bk .vis{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start}
+.bk #ixd{width:230px;height:140px;flex:none}
+.bk #imain{flex:1 1 320px;min-width:280px}
+.bk #imain svg{display:block;width:100%}
+.bk .hl{transition:opacity .45s}
+.bk .hl.dim{opacity:.18}.bk .hl.done{opacity:.6}
+.bk .lab{transition:opacity .45s}.bk .lab.idle,.bk .lab.dim{opacity:0}
+.bk .mv{transition:transform 1.3s ease-in-out;transform-origin:0 0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.72}}
+.bk .hl.cur{animation:pulse 1.4s ease-in-out 2}
+.bk .xl{stroke-dasharray:120;stroke-dashoffset:120;transition:stroke-dashoffset .8s ease-out,opacity .4s}
+.bk .xl.cur{stroke-dashoffset:0}.bk .xl.done{stroke-dashoffset:0;opacity:.25}.bk .xl.idle,.bk .xl.dim{opacity:0}
+.bk .slots{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:16px}
+.bk .slot{width:46px;height:54px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font:800 28px "Baloo 2",sans-serif;background:var(--bg)}
+.bk .slot.gap{margin-left:10px}
+.bk .slot.new{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+.bk .carry{font-weight:700;color:var(--mute);margin-left:8px}
+.bk .icard{background:var(--card);border-radius:18px;padding:18px 20px}
+.bk .icard h3{margin:0 0 8px;font-size:17px}
+.bk .st{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);transition:opacity .3s}
+.bk .st .n{width:28px;height:28px;border-radius:14px;display:grid;place-items:center;color:#fff;font:800 15px "Baloo 2",sans-serif;margin-top:2px}
+.bk .st .f{font:800 20px/1.3 "Baloo 2","Noto Sans TC",sans-serif;overflow-wrap:anywhere}
+.bk .st .s{font-size:14px;color:var(--mute)}
+.bk .st.future{opacity:.3}.bk .st.now{background:light-dark(#fff7d6,#2a2410);border-radius:10px;padding-inline:6px}
+.bk .ibar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.bk .ihint{font-weight:700;margin:12px 0 0}
+
 </style>
 
 </head>
@@ -519,9 +706,10 @@ body.playing { overflow: hidden; }
         <h1 id="unitTitle"></h1>
       </div>
       <div class="topacts">
+        <button type="button" class="btn" id="btnShelf" hidden>← 書架</button>
         <button type="button" class="bank" id="btnBank" hidden>去玩遊戲 <b id="bankTime">0:00</b></button>
         <button type="button" class="btn" id="btnTf" aria-pressed="true" hidden>十格陣</button>
-        <button type="button" class="btn" id="btnZy" aria-pressed="false" hidden>注音</button>
+        <button type="button" class="btn" id="btnZy" data-zytoggle aria-pressed="false" hidden>注音</button>
         <button type="button" class="btn" id="btnNb" hidden>錯題本<span class="nbbadge" id="nbCount" hidden></span></button>
         <button type="button" class="btn" id="btnLog">我的紀錄</button>
       </div>
@@ -623,6 +811,170 @@ body.playing { overflow: hidden; }
     <div class="logfoot"><button type="button" class="btn danger" id="logClear">清除全部紀錄</button></div>
   </div>
 </div>
+
+<!--__SHELF__-->
+<section id="shelf" class="shelfpage" hidden>
+  <div class="stop">
+    <div><p class="kicker">國小數學練習</p><h1>我的數學書架</h1><p class="streak" id="shelfStreak"></p></div>
+    <div class="sacts">
+      <button type="button" class="bank" id="shBank" hidden>去玩遊戲</button>
+      <button type="button" class="btn" id="shZy" data-zytoggle aria-pressed="true">注音</button>
+      <button type="button" class="btn" id="shLog">我的紀錄</button>
+    </div>
+  </div>
+  <nav class="sbooks" id="sbooks" aria-label="選一本書"></nav>
+</section>
+<div id="v-blocks" class="bk" data-view="blocks" hidden>
+<nav class="nav"><a href="#" data-back>← 回書架</a><span>積木乘法</span><button type="button" class="zyt" data-zytoggle aria-pressed="true">注音</button></nav>
+<header class="band btop"><div class="bw">
+  <h2>積木乘法：把算式變成一盤積木</h2>
+  <p>每一列是一組，有幾組就排幾列。用「湊十」來切：先切出一塊剛好是整十的積木，再加上剩下的；遇到 9 就補成 10，再拿掉多的。看熟了，孩子閉上眼睛也看得到。</p>
+  <div class="ctl">
+    <label><span>被乘數（每組幾個）</span><input id="ia" inputmode="none" readonly maxlength="3" value="8" class="num"></label>
+    <span class="times num">×</span>
+    <label><span>乘數（有幾組）</span><input id="ib" inputmode="none" readonly maxlength="2" value="7" class="num"></label>
+  </div>
+  <div class="split" id="splitBox">
+    <label><span id="la">切開被乘數</span><input id="sa" type="range" min="0" max="7" value="0"></label>
+    <label><span id="lb">切開乘數</span><input id="sb" type="range" min="0" max="6" value="5"></label>
+    <button id="bAuto" type="button" style="align-self:end;border-color:var(--bandInk);background:transparent;color:var(--bandInk)">恢復湊十切法</button>
+  </div>
+  <div class="presets" id="presets"></div>
+</div></header>
+
+<main class="band"><div class="bw stage">
+  <section>
+    <div class="bar">
+      <button id="bReset" type="button">從頭開始</button>
+      <button id="bNext" type="button" class="pri">下一步 ▶</button>
+      <button id="bAll" type="button">全部顯示</button>
+      <button id="bImg" type="button" aria-pressed="false">想像模式：遮住積木</button>
+    </div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="乘法積木圖"></svg></div>
+    <p class="bnote" id="figNote"></p>
+  </section>
+  <aside class="eq" aria-live="polite">
+    <h3 id="eqTitle">算式卡</h3>
+    <div id="eqList"></div>
+    <div class="tot num" id="eqTot"></div>
+  </aside>
+</div></main>
+
+<section class="band prac"><div class="bw pgrid">
+  <div>
+    <h2>換你試試</h2>
+    <p>先在腦中切積木，填出每一小塊，再加起來。卡住了就按「用積木看」。</p>
+    <div class="pbar">
+      <select id="pLv" aria-label="難度">
+        <option value="1">一位數 × 一位數（湊十）</option>
+        <option value="5">只練「× 5 組」</option>
+        <option value="9">只練「9 的補十」</option>
+        <option value="2">二位數 × 一位數</option>
+        <option value="3">二位數 × 二位數</option>
+      </select>
+      <button id="pNew" type="button" class="pri">出一題</button>
+    </div>
+    <div class="bq num" id="pQ" style="margin-top:18px"></div>
+    <div class="fill" id="pFill"></div>
+    <div class="pbar"><button id="pChk" type="button" class="pri">對答案</button><button id="pShow" type="button">用積木看</button></div>
+    <p id="pMsg" class="pmsg"></p>
+  </div>
+  <div>
+    <h2>建議教學順序</h2>
+    <ol class="steps">
+      <li><b>1. 湊十：先切出整十</b>8 × 7 是 7 個 8。先拿 5 個 8，剛好是 40；剩下 2 個 8 是 16。40 + 16 = 56。偶數乘 5 一定是整十，所以先找「5 組偶數」。</li>
+      <li><b>2. 補十：遇到 9</b>9 × 7：先當成 7 個 10，是 70；每組多算了 1，共多 7 個，拿掉後 70 − 7 = 63。</li>
+      <li><b>3. 十條：二位數 × 一位數</b>23 × 7：2 條十（20）和 3 顆。7 個 20 是 140，7 個 3 是 21，合起來 161。</li>
+      <li><b>4. 百板：二位數 × 二位數</b>23 × 14 切成四塊：200、30、80、12。十乘十就是一塊百板，孩子一眼就看出「幾個百」。</li>
+      <li><b>5. 想像模式</b>按下「遮住積木」，只留下外框和邊長，讓孩子說出每一塊，再點開對答案。</li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="band ch" id="challenge"><div class="bw">
+  <h2>計時挑戰</h2>
+  <p>用「換你試試」熟悉了，就來挑戰一整頁 5 題或 10 題。看看這次有沒有比上次更快、更穩。</p>
+  <div class="cbar">
+    <select id="cLv" aria-label="題型"><option value="1">一位數 × 一位數（湊十）</option>
+        <option value="5">只練「× 5 組」</option>
+        <option value="9">只練「9 的補十」</option>
+        <option value="2">二位數 × 一位數</option>
+        <option value="3">二位數 × 二位數</option>
+    </select>
+    <span class="tg nq" role="radiogroup" aria-label="題數">題數<label><input type="radio" name="cN" value="5">5 題</label><label><input type="radio" name="cN" value="10" checked>10 題</label></span>
+    <label class="tg"><input type="checkbox" id="cSc" checked>寫出拆解步驟（鷹架）</label>
+    <button id="cGo" type="button" class="pri">開始挑戰</button>
+    <button id="cDone" type="button" disabled>寫完了，交卷</button>
+  </div>
+  <div class="bclock"><div class="t" id="cT">00:00</div><span id="cProg">按「開始挑戰」就會開始計時</span><span id="cBest"></span></div>
+  <div class="cheer" id="cheer" aria-live="polite">
+    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><path d="M48 6l12.5 25.3 27.9 4.1-20.2 19.7 4.8 27.8L48 69.8 23 82.9l4.8-27.8L7.6 35.4l27.9-4.1z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><text x="48" y="60" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#1d2433" id="cStar">10</text></svg>
+    <div><h3 id="cH"></h3><p id="cP1"></p><p id="cP2"></p></div>
+  </div>
+  <div class="cgrid" id="cGrid"></div>
+  <div class="hist"><h3 style="margin:0 0 8px">這個題型的紀錄</h3><div id="cHist"></div></div>
+</div></section>
+</div>
+
+<div id="v-india" class="bk" data-view="india" hidden>
+<nav class="nav"><a href="#" data-back>← 回書架</a><span>印度數學乘法</span><button type="button" class="zyt" data-zytoggle aria-pressed="true">注音</button></nav>
+<header class="band itop"><div class="bw">
+  <h2>印度數學乘法</h2>
+  <p id="iRule"></p>
+  <div class="itabs" id="iTabs">
+    <a href="#india-1">1. 介於 10～20 之間的乘法</a>
+    <a href="#india-2">2. 介於 20～100 之間的乘法</a>
+    <a href="#india-3">3. 三位數相乘</a>
+    <a href="#india-4">4. 三位數 × 二位數</a>
+  </div>
+  <div class="sub" id="iSub"><button type="button" data-s="a">十位是 0 的三位數（209 × 307）</button><button type="button" data-s="b">任意三位數（165 × 247）</button></div>
+  <div class="ictl">
+    <label><span>被乘數</span><input id="iA" inputmode="none" readonly maxlength="3"></label><span class="x">×</span>
+    <label><span>乘數</span><input id="iB" inputmode="none" readonly maxlength="3"></label>
+  </div>
+  <div class="ipre" id="iPre"></div>
+</div></header>
+<main class="band"><div class="bw istage">
+  <section>
+    <div class="ibar">
+      <button id="iReset" type="button">從頭開始</button>
+      <button id="iNext" type="button" class="pri">下一步 ▶</button>
+      <button id="iAll" type="button">全部顯示</button>
+    </div>
+    <div class="vis"><svg id="ixd" viewBox="0 0 230 140" role="img" aria-label="交叉相乘圖"></svg><div id="imain"><svg id="isv" role="img" aria-label="乘法示意圖"></svg></div></div>
+    <div class="slots" id="iSlots"></div>
+    <p id="iHint" class="ihint"></p>
+  </section>
+  <aside class="icard" aria-live="polite"><h3 id="iTitle">步驟卡</h3><div id="iSteps"></div></aside>
+</div></main>
+<section class="band prac"><div class="bw" style="max-width:760px;margin-inline:auto">
+  <h2>換你試試</h2>
+  <p>照步驟一格一格填，最後寫出答案。卡住了就按「看動畫」。</p>
+  <div class="pbar"><button id="iqNew" type="button" class="pri">出一題</button></div>
+  <div class="bq num" id="iqQ" style="margin-top:18px"></div>
+  <div class="fill" id="iqFill"></div>
+  <div class="pbar"><button id="iqChk" type="button" class="pri">對答案</button><button id="iqShow" type="button">看動畫</button></div>
+  <p id="iqMsg" class="pmsg"></p>
+</div></section>
+<section class="band ch"><div class="bw">
+  <h2 id="jTitle">計時演練</h2>
+  <p>學會了，就來一整頁 5 題或 10 題。時鐘從 00:00 開始往上數，看看這次是不是比上次更快、更穩。</p>
+  <div class="cbar">
+    <span class="tg nq" role="radiogroup" aria-label="題數">題數<label><input type="radio" name="jN" value="5">5 題</label><label><input type="radio" name="jN" value="10" checked>10 題</label></span>
+    <label class="tg"><input type="checkbox" id="jSc" checked>寫出每一步（鷹架）</label>
+    <button id="jGo" type="button" class="pri">開始演練</button>
+    <button id="jDone" type="button" disabled>寫完了，交卷</button>
+  </div>
+  <div class="bclock"><div class="t" id="jT">00:00</div><span id="jProg">按「開始演練」就會開始計時</span><span id="jBest"></span></div>
+  <div class="cheer" id="jCheer" aria-live="polite">
+    <svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><path d="M48 6l12.5 25.3 27.9 4.1-20.2 19.7 4.8 27.8L48 69.8 23 82.9l4.8-27.8L7.6 35.4l27.9-4.1z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><text x="48" y="60" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#1d2433" id="jStar">10</text></svg>
+    <div><h3 id="jH"></h3><p id="jP1"></p><p id="jP2"></p></div>
+  </div>
+  <div class="cgrid jgrid" id="jGrid"></div>
+  <div class="hist"><h3 style="margin:0 0 8px" id="jHT">這一課的紀錄</h3><div id="jHist"></div></div>
+</div></section>
+</div>
+
 
 <!-- 獎勵遊戲層：過關後才會打開，剩餘遊戲時間用完或按「結束遊戲」就關閉 -->
 <div id="gameOverlay" class="overlay" role="dialog" aria-modal="true" aria-label="獎勵遊戲：糖果消消樂" hidden>
@@ -1031,7 +1383,7 @@ body.playing { overflow: hidden; }
     '被ㄅㄟˋ 補ㄅㄨˇ 裝ㄓㄨㄤ 裡ㄌㄧˇ 複ㄈㄨˋ 要ㄧㄠˋ 計ㄐㄧˋ 記ㄐㄧˋ 設ㄕㄜˋ 說ㄕㄨㄛ 誰ㄕㄟˊ 請ㄑㄧㄥˇ 變ㄅㄧㄢˋ 買ㄇㄞˇ 起ㄑㄧˇ 超ㄔㄠ 越ㄩㄝˋ 軍ㄐㄩㄣ 較ㄐㄧㄠˋ ' +
     '近ㄐㄧㄣˋ 這ㄓㄜˋ 連ㄌㄧㄢˊ 進ㄐㄧㄣˋ 遊ㄧㄡˊ 過ㄍㄨㄛˋ 達ㄉㄚˊ 選ㄒㄩㄢˇ 還ㄏㄞˊ 邊ㄅㄧㄢ 那ㄋㄚˋ 部ㄅㄨˋ 鄰ㄌㄧㄣˊ 醒ㄒㄧㄥˇ 重ㄔㄨㄥˊ 金ㄐㄧㄣ 銀ㄧㄣˊ 銅ㄊㄨㄥˊ ' +
     '錄ㄌㄨˋ 錯ㄘㄨㄛˋ 鍵ㄐㄧㄢˋ 鐘ㄓㄨㄥ 長ㄔㄤˊ 閉ㄅㄧˋ 開ㄎㄞ 間ㄐㄧㄢ 闖ㄔㄨㄤˇ 關ㄍㄨㄢ 除ㄔㄨˊ 難ㄋㄢˊ 需ㄒㄩ 頁ㄧㄝˋ 頭ㄊㄡˊ 顆ㄎㄜ 題ㄊㄧˊ 高ㄍㄠ 麼ㄇㄜ˙ 點ㄉㄧㄢˇ ' +
-    '借ㄐㄧㄝˋ 減ㄐㄧㄢˇ 注ㄓㄨˋ 音ㄧㄣ 十ㄕˊ 陣ㄓㄣˋ 足ㄗㄨˊ 跡ㄐㄧˋ 樣ㄧㄤˋ 很ㄏㄣˇ 穩ㄨㄣˇ 速ㄙㄨˋ 度ㄉㄨˋ 百ㄅㄞˇ 千ㄑㄧㄢ 拆ㄔㄞ 剩ㄕㄥˋ 滿ㄇㄢˇ 範ㄈㄢˋ 圍ㄨㄟˊ 面ㄇㄧㄢˋ 圖ㄊㄨˊ';
+    '木ㄇㄨˋ 見ㄐㄧㄢˋ 印ㄧㄣˋ 叉ㄔㄚ 課ㄎㄜˋ 其ㄑㄧˊ 他ㄊㄚ 掉ㄉㄧㄠˋ 萬ㄨㄢˋ 剛ㄍㄤ 整ㄓㄥˇ 值ㄓˊ 切ㄑㄧㄝ 當ㄉㄤ 斜ㄒㄧㄝˊ 塊ㄎㄨㄞˋ 列ㄌㄧㄝˋ 粗ㄘㄨ 板ㄅㄢˇ 意ㄧˋ 像ㄒㄧㄤˋ 模ㄇㄛˊ 中ㄓㄨㄥ 方ㄈㄤ 遮ㄓㄜ 腦ㄋㄠˇ 棒ㄅㄤˋ 又ㄧㄡˋ 準ㄓㄨㄣˇ 倒ㄉㄠˋ 期ㄑㄧˊ 檢ㄐㄧㄢˇ 查ㄔㄚˊ 半ㄅㄢˋ 油ㄧㄡˊ 解ㄐㄧㄝˇ 抓ㄓㄨㄚ 願ㄩㄢˋ 楚ㄔㄨˇ 休ㄒㄧㄡ 息ㄒㄧˊ 遇ㄩˋ 孩ㄏㄞˊ 眼ㄧㄢˇ 睛ㄐㄧㄥ 恢ㄏㄨㄟ 復ㄈㄨˋ 顯ㄒㄧㄢˇ 試ㄕˋ 建ㄐㄧㄢˋ 議ㄧˋ 教ㄐㄧㄠˋ 順ㄕㄨㄣˋ 序ㄒㄩˋ 偶ㄡˇ 留ㄌㄧㄡˊ 外ㄨㄞˋ 框ㄎㄨㄤ 讓ㄖㄤˋ 悉ㄒㄧ 鷹ㄧㄥ 轉ㄓㄨㄢˇ 接ㄐㄧㄝ 右ㄧㄡˋ 角ㄐㄧㄠˇ 落ㄌㄨㄛˋ 左ㄗㄨㄛˇ 低ㄉㄧ 由ㄧㄡˊ 介ㄐㄧㄝˋ 改ㄍㄞˇ 佔ㄓㄢˋ 任ㄖㄣˋ 餘ㄩˊ 給ㄍㄟˇ 畫ㄏㄨㄚˋ 演ㄧㄢˇ 取ㄑㄩˇ 心ㄒㄧㄣ 照ㄓㄠˋ 往ㄨㄤˇ 借ㄐㄧㄝˋ 書ㄕㄨ 架ㄐㄧㄚˋ 減ㄐㄧㄢˇ 注ㄓㄨˋ 音ㄧㄣ 十ㄕˊ 陣ㄓㄣˋ 足ㄗㄨˊ 跡ㄐㄧˋ 樣ㄧㄤˋ 很ㄏㄣˇ 穩ㄨㄣˇ 速ㄙㄨˋ 度ㄉㄨˋ 百ㄅㄞˇ 千ㄑㄧㄢ 拆ㄔㄞ 剩ㄕㄥˋ 滿ㄇㄢˇ 範ㄈㄢˋ 圍ㄨㄟˊ 面ㄇㄧㄢˋ 圖ㄊㄨˊ 差ㄔㄚ 驟ㄓㄡˋ 立ㄌㄧˋ 刻ㄎㄜˋ 都ㄉㄡ 如ㄖㄨˊ';
 
   // 看上下文才讀得對的詞：詞語 → 每個字的注音（空白隔開）
   var WORD_DATA = {
@@ -1076,13 +1428,13 @@ body.playing { overflow: hidden; }
   }
 
   /* ---------- 以下是 DOM 部分（只在瀏覽器執行）---------- */
-  var CLS = 'zyw', observer = null, roots = [];
+  var CLS = 'zyw', GRP = 'zyg', observer = null, roots = [];
 
   function skip(node) {
     for (var p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) {
       if (p.classList.contains(CLS) || p.hasAttribute('data-nozy')) return true;
       var tag = p.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'OPTION') return true;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'OPTION' || tag === 'svg') return true;
     }
     return false;
   }
@@ -1100,7 +1452,10 @@ body.playing { overflow: hidden; }
       frag.appendChild(s);
     });
     if (buf) frag.appendChild(document.createTextNode(buf));
-    node.parentNode.replaceChild(frag, node);
+    // 父層是 flex／grid 時，每個字會變成一個獨立的格子而一字一行；整段包成一個 span 才會當成一格
+    var par = node.parentNode, dp = par.nodeType === 1 && window.getComputedStyle ? getComputedStyle(par).display : '';
+    if (/flex|grid/.test(dp)) { var w = document.createElement('span'); w.className = GRP; w.appendChild(frag); frag = w; }
+    par.replaceChild(frag, node);
   }
   function annotate(root) {
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
@@ -1109,6 +1464,7 @@ body.playing { overflow: hidden; }
   }
   function unwrap(root) {
     Array.prototype.slice.call(root.querySelectorAll('.' + CLS)).forEach(function (s) { s.parentNode.replaceChild(document.createTextNode(s.textContent), s); });
+    Array.prototype.slice.call(root.querySelectorAll('.' + GRP)).forEach(function (s) { s.parentNode.replaceChild(document.createTextNode(s.textContent), s); });
     root.normalize();
   }
   function onMutations(list) {
@@ -1117,7 +1473,7 @@ body.playing { overflow: hidden; }
       if (m.type === 'characterData') { if (m.target.parentNode) wrapTextNode(m.target); return; }
       Array.prototype.forEach.call(m.addedNodes, function (n) {
         if (n.nodeType === 3) { if (n.parentNode) wrapTextNode(n); }
-        else if (n.nodeType === 1 && !(n.classList && n.classList.contains(CLS)) && !skip(n)) annotate(n);
+        else if (n.nodeType === 1 && !(n.classList && (n.classList.contains(CLS) || n.classList.contains(GRP))) && !skip(n)) annotate(n);
       });
     });
     observe();
@@ -1812,6 +2168,132 @@ body.playing { overflow: hidden; }
   api.open = open; api.close = close; api.isOpen = function () { return !!O; };
 })(globalThis);
 
+/* shelf.js — 首頁書架：把單元（modules）與自訂畫面（views）分成一本一本的書。
+ * MathShelf.books(mods, viewIds)：依 BOOKS 表分組；不在任何書裡的單元放進「其他」；沒有內容的書不會出現。
+ * MathViews：自訂畫面（如積木乘法、印度數學）向這裡登記 show/hide，由 ui.js 依網址的 # 切換。 */
+var MathViews = (function () {
+  'use strict';
+  var reg = {};
+  return {
+    register: function (id, v) { reg[id] = v; },
+    get: function (id) { return reg[id]; },
+    ids: function () { return Object.keys(reg); }
+  };
+})();
+
+var MathShelf = (function () {
+  'use strict';
+  var svg = function (s) { return '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">' + s + '</svg>'; };
+  var BOOKS = [
+    { id: 'sub', title: '減法', blurb: '借位減法、三位數減法', color: '#ef6f5e', ink: '#ffffff', mods: ['sub-borrow', 'subtraction-borrow', 'sub-three-digit'],
+      icon: svg('<rect x="22" y="52" width="76" height="16" rx="8" fill="#fff"/><circle cx="36" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="60" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="84" cy="26" r="8" fill="#fff" opacity=".7"/><circle cx="36" cy="94" r="8" fill="#fff" opacity=".35"/><circle cx="60" cy="94" r="8" fill="#fff" opacity=".35"/>') },
+    { id: 'add', title: '加法', blurb: '加法與十格陣', color: '#2f7de1', ink: '#ffffff', mods: ['add-tenframe'],
+      icon: svg('<rect x="22" y="52" width="76" height="16" rx="8" fill="#fff"/><rect x="52" y="22" width="16" height="76" rx="8" fill="#fff"/>') },
+    { id: 'mul', title: '九九乘法', blurb: '九九乘法、被乘數與乘數', color: '#8b5cf6', ink: '#ffffff', mods: ['times-table', 'mul-roles'],
+      icon: svg('<path d="M34 34 L86 86 M86 34 L34 86" stroke="#fff" stroke-width="16" stroke-linecap="round"/>') },
+    { id: 'blocks', title: '積木乘法', blurb: '用積木看見乘法', color: '#ffd23f', ink: '#3a2d00', view: 'blocks',
+      icon: svg('<rect x="18" y="18" width="40" height="40" rx="6" fill="#2f7de1"/><rect x="62" y="18" width="40" height="40" rx="6" fill="#ff8a3d"/><rect x="18" y="62" width="40" height="40" rx="6" fill="#20b486"/><rect x="62" y="62" width="40" height="40" rx="6" fill="#e3489b"/>') },
+    { id: 'india', title: '印度數學乘法', blurb: '交叉相乘，四課', color: '#0f766e', ink: '#ffffff', view: 'india',
+      icon: svg('<g font-family="Baloo 2,sans-serif" font-weight="800" font-size="26" fill="#fff" text-anchor="middle"><text x="34" y="34">2</text><text x="86" y="34">6</text><text x="34" y="104">3</text><text x="86" y="104">7</text></g><path d="M34 44 L86 90 M86 44 L34 90 M34 44 V90 M86 44 V90" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>') }
+  ];
+
+  function books(mods, viewIds) {
+    viewIds = viewIds || [];
+    var used = {}, out = [];
+    BOOKS.forEach(function (b) {
+      if (b.view) { if (viewIds.indexOf(b.view) >= 0) out.push({ id: b.id, title: b.title, blurb: b.blurb, color: b.color, ink: b.ink, icon: b.icon, view: b.view, mods: [] }); return; }
+      var ms = mods.filter(function (m) { return b.mods.indexOf(m.id) >= 0; }).sort(function (x, y) { return b.mods.indexOf(x.id) - b.mods.indexOf(y.id); });   // 書裡的順序以 BOOKS 表為準
+      ms.forEach(function (m) { used[m.id] = 1; });
+      if (ms.length) out.push({ id: b.id, title: b.title, blurb: b.blurb, color: b.color, ink: b.ink, icon: b.icon, mods: ms });
+    });
+    var rest = mods.filter(function (m) { return !used[m.id]; });
+    if (rest.length) out.push({ id: 'other', title: '其他', blurb: rest.map(function (m) { return m.title; }).join('、'), color: '#64748b', ink: '#ffffff', icon: svg('<circle cx="30" cy="60" r="10" fill="#fff"/><circle cx="60" cy="60" r="10" fill="#fff"/><circle cx="90" cy="60" r="10" fill="#fff"/>'), mods: rest });
+    return out;
+  }
+
+  function render(el, list) {
+    el.innerHTML = list.map(function (b) {
+      return '<a class="sbook" href="#' + (b.view === 'india' ? 'india-1' : b.id) + '" data-book="' + b.id + '" style="--bk:' + b.color + ';--bi:' + b.ink + '">' +
+        '<span class="scover"><span class="sicon">' + b.icon + '</span><span class="stitle">' + b.title + '</span></span>' +
+        '<span class="sblurb">' + b.blurb + '</span></a>';
+    }).join('');
+  }
+  return { books: books, render: render };
+})();
+
+/* MathPad — 自訂畫面（積木乘法、印度數學）用的螢幕數字鍵：和練習書一樣不叫出平板鍵盤。
+ * 作答格是 readonly + inputmode="none"，點一格就選取它；打滿正確答案的位數會自動跳到下一格，
+ * 最後一格按「下一格」會把游標移到「檢查／交卷」按鈕。沒有 data-v 的格子（被乘數、乘數）按「完成」才生效。 */
+var MathPad = (function () {
+  'use strict';
+  var el = null, cur = null, repl = false, active = false;
+  var GRP = '#pFill,#cGrid,#iqFill,#jGrid', BOX = { pFill: 'pChk', cGrid: 'cDone', iqFill: 'iqChk', jGrid: 'jDone' };
+  function build() {
+    el = document.createElement('div');
+    el.className = 'vpad'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '數字鍵盤');
+    var h = '';
+    for (var i = 1; i <= 9; i++) h += '<button type="button" class="key" data-k="' + i + '">' + i + '</button>';
+    h += '<button type="button" class="key kb" data-k="back" aria-label="刪除">⌫</button><button type="button" class="key k0" data-k="0">0</button><button type="button" class="key kn" data-k="next" id="vpadNext">下一格</button>';
+    el.innerHTML = h;
+    document.body.appendChild(el);
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); });      // 按鍵不搶走焦點
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var k = b.getAttribute('data-k');
+      if (k === 'back') back(); else if (k === 'next') next(); else digit(k);
+    });
+  }
+  function isMine(t) { return t && t.tagName === 'INPUT' && t.readOnly && t.getAttribute('inputmode') === 'none' && t.closest('.bk'); }
+  function commit() { if (cur && cur._dirty) { cur._dirty = false; cur.dispatchEvent(new Event('change', { bubbles: true })); } }
+  function select(i, scroll) {
+    if (i === cur) return;
+    commit();
+    if (cur) cur.removeAttribute('data-cur');
+    cur = i || null; repl = true;
+    if (cur) { cur.setAttribute('data-cur', ''); if (scroll) cur.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+  function list() { var g = cur && cur.closest(GRP); return g ? Array.prototype.slice.call(g.querySelectorAll('input[data-v]')) : []; }
+  function digit(d) {
+    if (!cur || !cur.isConnected) return;
+    var dv = cur.getAttribute('data-v'), cap = dv ? String(dv).length + 1 : (cur.maxLength > 0 ? cur.maxLength : 3);
+    var v = repl ? '' : cur.value; repl = false;
+    if (v.length >= cap) return;
+    cur.value = v + d;
+    if (!dv) cur._dirty = true;
+    cur.dispatchEvent(new Event('input', { bubbles: true }));
+    if (dv && cur.value.length >= String(dv).length) { var L = list(), i = L.indexOf(cur); if (i >= 0 && i < L.length - 1) select(L[i + 1], true); }   // 打滿就跳下一格
+  }
+  function back() {
+    if (!cur || !cur.isConnected) return;
+    if (cur.value === '') { var L = list(), i = L.indexOf(cur); if (i > 0) select(L[i - 1], true); return; }
+    if (repl) cur.value = ''; else cur.value = cur.value.slice(0, -1);
+    repl = false; if (!cur.getAttribute('data-v')) cur._dirty = true;
+    cur.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function next() {
+    if (!cur || !cur.isConnected) return;
+    if (!cur.getAttribute('data-v')) { var c = cur; select(null); c.blur(); return; }
+    var L = list(), i = L.indexOf(cur);
+    if (i >= 0 && i < L.length - 1) { select(L[i + 1], true); return; }
+    var g = cur.closest(GRP), btn = g && document.getElementById(BOX[g.id]);
+    if (btn && !btn.disabled) { btn.scrollIntoView({ block: 'center', behavior: 'smooth' }); btn.focus({ preventScroll: true }); }
+  }
+  if (typeof document === 'undefined') return { show: function () {}, hide: function () {} };      // 測試環境沒有網頁
+  document.addEventListener('focusin', function (e) { if (active && isMine(e.target)) select(e.target, false); });
+  document.addEventListener('click', function (e) { if (active && isMine(e.target)) select(e.target, false); });
+  document.addEventListener('keydown', function (e) {           // 外接實體鍵盤
+    if (!active || !cur || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); digit(e.key); }
+    else if (e.key === 'Backspace') { e.preventDefault(); back(); }
+    else if (e.key === 'Enter' && e.target === cur) { e.preventDefault(); next(); }
+  });
+  return {
+    show: function () { if (!el) build(); active = true; el.hidden = false; document.body.classList.add('has-vpad'); },
+    hide: function () { select(null); active = false; if (el) el.hidden = true; document.body.classList.remove('has-vpad'); }
+  };
+})();
+
 /* 單元模組：兩位數借位減法（二年級）
  *
  * 規則解讀（改規則請同步更新 references/module-api.md）：
@@ -1941,6 +2423,313 @@ body.playing { overflow: hidden; }
     grade: '二年級・兩位數減法',
     tip: '個位不夠減，就向十位借 1：十位少 1，個位多 10，再相減。',
     pages: pages
+  });
+})();
+
+/* 單元模組：三位數減法（三步驟：先算前兩位，再看個位要不要借位，最後算個位）
+ *
+ * 老師的算法（三步驟，每題 4 個空格，句子裡不給任何可以照抄的數字）：
+ *   例 534 − 267
+ *   ① 前兩位（百位與十位）相減：53 − 26 = 27
+ *   ② 秒看個位數字的差要不要借位：4 比 7 小，要借位 → 前兩位 27 減 1 → 26，立刻把 26 寫在答案的前面
+ *   ③ 算個位數字相減後的差：借了 10，所以 14 − 7 = 7（沒有借位就是直接相減）
+ *   答案 267。
+ *
+ * 四個空格依序填：① 前兩位的差　② 看個位後，寫在答案前面的前兩位（要借位就是 ① 減 1，不借位就等於 ①）
+ *               ③ 個位的差（借位的要把個位當成多 10 來減）　④ 整題的答案。
+ *
+ * 規則解讀（改規則請同步更新 references/module-api.md）：
+ *   - 被減數、減數都是三位數，被減數比減數大；答案至少 10（前兩位寫出來後不為 0，孩子才有「立刻寫上答案」的東西可寫）。
+ *   - 「需要借位」＝ 被減數的個位 < 減數的個位（只有個位借位，這個單元練的就是這一步）。
+ *   - 「不需要借位」＝ 被減數的個位 ≥ 減數的個位。
+ *   - 前兩位相減是兩位數減法，本身要不要借位不限（例如 53 − 26 也會出現）。
+ *   - 第 1 頁：10 題都要借位；第 2 頁：5 題借位、5 題不借位混在一起（順序打亂）。
+ *   - 同一頁題目不重複；答案不要全部集中（至少 5 種不同答案）。
+ */
+(function () {
+  var kit = MathCore.kit;
+  var COUNT = 10;
+  var REWARDS = [{ limit: 150, medal: '金' }, { limit: 225, medal: '銀' }, { limit: 300, medal: '銅' }];
+
+  function sentence(a, b) {
+    var fa = Math.floor(a / 10), fb = Math.floor(b / 10), oa = a % 10, ob = b % 10;
+    return a + ' − ' + b + '：①前兩位 ' + fa + ' − ' + fb + ' =（　）　②看個位，前兩位寫（　）　③個位 ' + oa + ' − ' + ob + '，差是（　）　答案是（　）。';
+  }
+
+  function makeQ(rng, tag) {
+    var a, b, oa, ob, fa, fb;
+    for (var t = 0; t < 2000; t++) {
+      fa = kit.int(rng, 10, 99); fb = kit.int(rng, 10, 99);
+      if (tag === 'B') { oa = kit.int(rng, 0, 8); ob = kit.int(rng, oa + 1, 9); if (fa - fb < 2) continue; }
+      else { ob = kit.int(rng, 0, 9); oa = kit.int(rng, ob, 9); if (fa - fb < 1) continue; }
+      a = fa * 10 + oa; b = fb * 10 + ob;
+      var borrow = tag === 'B' ? 1 : 0, front = fa - fb;
+      return {
+        a: a, op: '-', b: b, tag: tag,
+        answers: [front, front - borrow, oa + 10 * borrow - ob, a - b],
+        ask: sentence(a, b),
+        why: '①前兩位 ' + fa + ' − ' + fb + ' = ' + front + '；' +
+          (borrow ? '②個位 ' + oa + ' 比 ' + ob + ' 小，要借位，' + front + ' − 1 = ' + (front - 1) + '，先寫 ' + (front - 1) + '；③個位借了 10，變成 ' + (oa + 10) + ' − ' + ob + ' = ' + (oa + 10 - ob)
+                  : '②個位 ' + oa + ' 不比 ' + ob + ' 小，不用借位，前兩位寫 ' + front + '；③個位 ' + oa + ' − ' + ob + ' = ' + (oa - ob)) +
+          '。所以 ' + a + ' − ' + b + ' = ' + (a - b)
+      };
+    }
+    throw new Error('三位數減法出題失敗 ' + tag);
+  }
+
+  function makePage(rng, tags) {
+    var out = kit.unique(tags.length, function (i) { return makeQ(rng, tags[i]); });
+    return kit.shuffle(rng, out);
+  }
+
+  // 依老師的文字規則獨立檢查一題：自己從題目句子讀出數字，用逐位數字重算四個答案（不依賴出題程式）
+  var RE = /^(\d{3}) − (\d{3})：①前兩位 (\d{2}) − (\d{2}) =（　）　②看個位，前兩位寫（　）　③個位 (\d) − (\d)，差是（　）　答案是（　）。$/;
+  function validate(q, allowed) {
+    var m = RE.exec(q.text || ''), s, t, borrow, front;
+    if (!m || q.op !== '-' || !q.ask) return false;
+    s = m[1]; t = m[2];
+    if (s.charAt(0) === '0' || t.charAt(0) === '0' || +s !== q.a || +t !== q.b || +s <= +t) return false;      // 兩個數都要是真正的三位數
+    if (+m[3] !== +s.slice(0, 2) || +m[4] !== +t.slice(0, 2) || +m[5] !== +s.charAt(2) || +m[6] !== +t.charAt(2)) return false;
+    borrow = +s.charAt(2) < +t.charAt(2) ? 1 : 0;
+    if (q.tag !== (borrow ? 'B' : 'N') || allowed.indexOf(q.tag) < 0) return false;
+    front = +s.slice(0, 2) - +t.slice(0, 2);
+    if (front - borrow < 1) return false;                                   // 前兩位寫出來不能是 0
+    var want = [front, front - borrow, +s.charAt(2) + 10 * borrow - +t.charAt(2), +s - +t];
+    return Array.isArray(q.answers) && q.answers.length === 4 && q.answers.every(function (x, i) { return x === want[i]; });
+  }
+
+  function mk(id, title, subtitle, desc, tagCounts) {
+    var tags = [], allowed = Object.keys(tagCounts);
+    allowed.forEach(function (t) { for (var i = 0; i < tagCounts[t]; i++) tags.push(t); });
+    var xs = function (a, b, answers, text, tag) { return { a: a, op: '-', b: b, tag: tag, text: text || sentence(a, b), ask: true, answers: answers, answer: null }; };
+    return {
+      id: id, title: title, subtitle: subtitle, count: COUNT, desc: desc, rewards: REWARDS,
+      expectTags: tagCounts, minDistinctAnswers: 5,
+      generate: function (rng) {
+        for (var n = 0; n < 100; n++) {
+          var qs = makePage(rng, tags);
+          if (new Set(qs.map(function (q) { return q.answers[3]; })).size >= 5) return qs;
+        }
+        throw new Error('三位數減法：湊不出答案夠分散的一頁');
+      },
+      validate: function (q) { return validate(q, allowed); },
+      check: function (qs) {
+        var errs = [];
+        qs.forEach(function (q, i) { if (!q.why) errs.push('第 ' + (i + 1) + ' 題沒有說明'); });
+        return errs;
+      },
+      selfTest: {
+        good: [
+          xs(534, 267, [27, 26, 7, 267], null, 'B'),
+          xs(850, 372, [48, 47, 8, 478], null, 'B'),
+          xs(768, 343, [42, 42, 5, 425], null, 'N')
+        ].filter(function (q) { return allowed.indexOf(q.tag) >= 0; }).concat(allowed.indexOf('N') < 0 ? [xs(901, 238, [67, 66, 3, 663], null, 'B')] : []),
+        bad: [
+          xs(534, 267, [27, 27, 7, 267], null, 'B'),                       // 借位後前兩位沒有減 1
+          xs(534, 267, [27, 26, 3, 267], null, 'B'),                       // 個位差沒有借 10
+          xs(534, 267, [27, 26, 7, 277], null, 'B'),                       // 整題答案錯
+          xs(534, 267, [27, 26, 7, 267], null, 'N'),                       // 個位要借位卻標成不借位
+          xs(768, 343, [42, 41, 5, 425], null, 'N'),                       // 不借位卻減了 1
+          xs(534, 267, [27, 26, 7], null, 'B'),                            // 少一個空格
+          xs(534, 267, [27, 26, 7, 267], '534 − 267：①前兩位 54 − 26 =（　）　②看個位，前兩位寫（　）　③個位 4 − 7，差是（　）　答案是（　）。', 'B'),   // 句子裡的數字與題目不符
+          xs(534, 67, [47, 46, 7, 467], '534 − 067：①前兩位 53 − 06 =（　）　②看個位，前兩位寫（　）　③個位 4 − 7，差是（　）　答案是（　）。', 'B'),   // 減數不是三位數
+          xs(500, 489, [1, 0, 1, 11], null, 'B')                           // 前兩位寫出來是 0
+        ]
+      }
+    };
+  }
+
+  MathCore.register({
+    id: 'sub-three-digit',
+    title: '三位數減法',
+    mistakes: true,          // 答錯的題目放進錯題本
+    zhuyin: true,            // 畫面上的國字加注音（可關）
+    trail: true,             // 顯示成長足跡（最近幾回的完成秒數）
+    grade: '三位數減法・三步驟',
+    tip: '①先算前兩位的差；②秒看個位要不要借位，要借位前兩位就減 1，立刻寫上；③再算個位的差。',
+    pages: [
+      mk('p1', '第 1 頁', '需要借位',
+        '三位數減法，10 題個位都不夠減，要借位。①先算前兩位的差；②個位不夠減，前兩位減 1，立刻寫上；③個位借 10 再減（例如 4 − 7 要算 14 − 7）；最後寫答案。', { B: 10 }),
+      mk('p2', '第 2 頁', '借位與不借位混合',
+        '三位數減法，要借位和不用借位的題目混在一起（各 5 題）。每題先看個位：不夠減就借位，前兩位減 1；夠減就不用減 1。', { B: 5, N: 5 })
+    ]
+  });
+})();
+
+/* 單元模組：加法與十格陣（18 以內湊十、兩位數以上加法）
+ *
+ * 目的：幼兒時用十格陣學會「湊十」，隔了一段時間畫面忘了，計算變慢、變容易錯。
+ * 每一題都會在題目下面擺出「被加數」「加數」各自的十格陣（assets/tenframe.js），讓孩子把畫面印在腦中；
+ * 標題列「十格陣」鍵可關掉（等孩子熟了，自己想畫面）。答錯時寫出湊十的步驟，並畫出「湊十」圖。
+ *
+ * 老師可在畫面上自選四件事（settings）：
+ *   1. 範圍：18 以內（一位數＋一位數）／兩位數＋兩位數／三位數＋兩位數／三位數＋三位數
+ *   2. 進位：不進位／個位要進位（湊十）／混合（一半不進位、一半進位）
+ *   3. 這一回幾題：10 或 20 題
+ *   4. 完成秒數：交卷的目標秒數 T（銅牌門檻），金 T/2、銀 3T/4、銅 T，與其他單元相同
+ *
+ * 規則解讀（改規則請同步更新 references/module-api.md）：
+ *   - 「個位要進位」＝ 被加數個位 ＋ 加數個位 ≥ 10（十位、百位是否進位不限，例如 67 + 58 = 125）。
+ *   - 「不進位」＝ 每一位數相加都不滿 10（例如 42 + 35 = 77），而且兩個數的個位都不是 0（個位的十格陣才有點點可看）。
+ *   - 「混合」＝ 一半題目不進位、一半個位進位（題數是奇數時差 1），順序打亂。
+ *   - 範圍 18 以內：兩個數都是 1～9；兩位數＝10～99；三位數＝100～999。被加數是位數較多（或相同）的那一個。
+ *   - 同一回題目不重複、相鄰兩題不同。
+ *   紀錄分類（最佳時間、成長足跡）依「範圍＋進位＋題數」分開，因為不同組合的難度差很多。
+ */
+(function () {
+  var kit = MathCore.kit;
+  var SECONDS = [80, 120, 160, 200, 240, 300, 400, 600];   // 都是 4 的倍數，T/2、3T/4 才會是整數
+
+  var KINDS = {
+    d1d1: { label: '18 以內（湊十）', a: [1, 9], b: [1, 9] },
+    d2d2: { label: '兩位數＋兩位數', a: [10, 99], b: [10, 99] },
+    d3d2: { label: '三位數＋兩位數', a: [100, 999], b: [10, 99] },
+    d3d3: { label: '三位數＋三位數', a: [100, 999], b: [100, 999] }
+  };
+  var KIND_KEYS = ['d1d1', 'd2d2', 'd3d2', 'd3d3'];
+  var CARRY = { none: '不進位', ones: '個位進位（湊十）', mix: '混合' };
+
+  function rewardsFor(T) { return [{ limit: T / 2, medal: '金' }, { limit: T * 3 / 4, medal: '銀' }, { limit: T, medal: '銅' }]; }
+
+  // 一個數由低位到高位的各位數字，例如 125 → [5, 2, 1]
+  function cols(n) { return String(n).split('').reverse().map(Number); }
+
+  // 「不進位」('N') 或「個位進位」('C')；不屬於這兩種（例如只有十位進位）回傳 ''
+  function classify(a, b) {
+    var x = cols(a), y = cols(b), i, any = false;
+    if (x[0] + y[0] >= 10) return 'C';
+    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) any = true;
+    if (any || x[0] === 0 || y[0] === 0) return '';
+    return 'N';
+  }
+
+  function makeNumber(rng, range, onesMin) {
+    var n;
+    do { n = kit.int(rng, range[0], range[1]); } while (n % 10 < onesMin);
+    return n;
+  }
+
+  // 湊十的說明（答錯時顯示、也存進錯題本）：由個位往上一位一位講
+  function explain(a, b) {
+    var x = cols(a), y = cols(b), len = Math.max(x.length, y.length), names = ['個位', '十位', '百位', '千位'], out = [], carry = 0, i, s, u, v;
+    for (i = 0; i < len; i++) {
+      u = x[i] || 0; v = y[i] || 0; s = u + v + carry;
+      if (i === 0 && s >= 10) {
+        var big = Math.max(u, v), small = Math.min(u, v), fill = 10 - big, rest = small - fill;
+        out.push('個位 ' + big + ' + ' + small + '：把 ' + small + ' 拆成 ' + fill + ' 和 ' + rest + '，' + big + ' + ' + fill + ' 湊成 10，剩下 ' + rest + '，個位是 ' + rest + '，進 1 個十');
+      } else if (len > 1 || carry) {
+        out.push(names[i] + ' ' + u + ' + ' + v + (carry ? ' + 進位 1' : '') + ' = ' + s + (s >= 10 ? '，寫 ' + (s - 10) + '，進 1' : ''));
+      }
+      carry = s >= 10 ? 1 : 0;
+    }
+    if (len === 1 && !(u + v >= 10)) return a + ' + ' + b + ' = ' + (a + b) + '，不到 10，不用進位';
+    return out.join('；') + '。所以 ' + a + ' + ' + b + ' = ' + (a + b);
+  }
+
+  function makeQ(rng, kind, tag) {
+    var k = KINDS[kind], a, b, t, tries = 0;
+    do {
+      if (++tries > 400) throw new Error('加法出題失敗 ' + kind + tag);
+      a = makeNumber(rng, k.a, 1); b = makeNumber(rng, k.b, 1);
+      t = classify(a, b);
+    } while (t !== tag);
+    return { a: a, op: '+', b: b, tag: tag, why: explain(a, b) };
+  }
+
+  function generate(rng, kit2, cfg) {
+    var count = cfg.count, tags = [], i, n, c;
+    if (cfg.carry === 'none') for (i = 0; i < count; i++) tags.push('N');
+    else if (cfg.carry === 'ones') for (i = 0; i < count; i++) tags.push('C');
+    else { c = Math.floor(count / 2); for (i = 0; i < count; i++) tags.push(i < c ? 'N' : 'C'); if (count % 2) tags[count - 1] = rng() < 0.5 ? 'N' : 'C'; }
+    var out = kit.unique(count, function (idx) { return makeQ(rng, cfg.kind, tags[idx]); });
+    // unique 逐題依序用 tags[idx]，打亂順序後相鄰不要一樣
+    var same = function (l) { for (var j = 1; j < l.length; j++) if (l[j].a === l[j - 1].a && l[j].b === l[j - 1].b) return true; return false; };
+    for (n = 0; n < 200; n++) { out = kit.shuffle(rng, out); if (!same(out)) break; }
+    return out;
+  }
+
+  // 依老師的文字規則獨立檢查一題（用逐位數字，不依賴出題程式）
+  function validate(q, cfg) {
+    if (q.op !== '+' || (q.tag !== 'N' && q.tag !== 'C')) return false;
+    var k = KINDS[cfg.kind];
+    if (!k || q.a < k.a[0] || q.a > k.a[1] || q.b < k.b[0] || q.b > k.b[1]) return false;
+    var x = cols(q.a), y = cols(q.b), i, carryAny = false, onesCarry = x[0] + y[0] >= 10;
+    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) carryAny = true;
+    if (q.tag === 'C' && !onesCarry) return false;
+    if (q.tag === 'N' && (carryAny || x[0] === 0 || y[0] === 0)) return false;
+    if (cfg.carry === 'none' && q.tag !== 'N') return false;
+    if (cfg.carry === 'ones' && q.tag !== 'C') return false;
+    return true;
+  }
+
+  function check(cfg, qs, R) {
+    var errs = [], nN = qs.filter(function (q) { return q.tag === 'N'; }).length, nC = qs.length - nN, i;
+    if (cfg.carry === 'mix' && Math.abs(nN - nC) > 1) errs.push('不進位與進位題數不平均 ' + nN + '／' + nC);
+    for (i = 1; i < qs.length; i++) if (qs[i].text === qs[i - 1].text) errs.push('第 ' + i + '、' + (i + 1) + ' 題相同');
+    if (new Set(qs.map(function (q) { return q.text; })).size !== qs.length) errs.push('題目有重複');
+    qs.forEach(function (q, j) { if (q.answer !== q.a + q.b) errs.push('第 ' + (j + 1) + ' 題答案不對'); if (!q.why) errs.push('第 ' + (j + 1) + ' 題沒有說明'); });
+    return errs;
+  }
+
+  var samples = [];
+  KIND_KEYS.forEach(function (k) { Object.keys(CARRY).forEach(function (c) { [10, 20].forEach(function (n) { samples.push({ kind: k, carry: c, count: n, seconds: 160 }); }); }); });
+  SECONDS.forEach(function (s) { samples.push({ kind: 'd2d2', carry: 'ones', count: 10, seconds: s }); });
+
+  MathCore.register({
+    id: 'add-tenframe',
+    title: '加法與十格陣',
+    grade: '十格陣・湊十・兩位數以上加法',
+    tip: '個位相加滿 10，就先把一個十格陣湊滿，滿 10 變成 1 個十，剩下的就是個位。',
+    mistakes: true,          // 答錯的題目放進錯題本
+    zhuyin: true,            // 畫面上的國字加注音（可關）
+    tenframe: true,          // 每題畫十格陣（可關）
+    trail: true,             // 顯示成長足跡（最近幾回的完成秒數）
+    pages: [{
+      id: 'p1',
+      title: '自選練習',
+      subtitle: '',
+      settings: {
+        fields: [
+          { key: 'kind', label: '範圍', type: 'single', default: 'd2d2',
+            choices: KIND_KEYS.map(function (k) { return { v: k, label: KINDS[k].label }; }) },
+          { key: 'carry', label: '進位', type: 'single', default: 'ones',
+            choices: Object.keys(CARRY).map(function (c) { return { v: c, label: CARRY[c] }; }) },
+          { key: 'count', label: '這一回幾題', type: 'single', default: 10,
+            choices: [{ v: 10, label: '10 題' }, { v: 20, label: '20 題' }] },
+          { key: 'seconds', label: '完成秒數（銅牌的時間，越短越難）', type: 'single', default: 160,
+            choices: SECONDS.map(function (s) { return { v: s, label: s + ' 秒' }; }) }
+        ],
+        resolve: function (cfg) {
+          var T = cfg.seconds, lab = KINDS[cfg.kind].label + '・' + CARRY[cfg.carry] + '・' + cfg.count + ' 題';
+          return {
+            count: cfg.count,
+            rewards: rewardsFor(T),
+            key: cfg.kind + cfg.carry + 'x' + cfg.count,
+            label: lab,
+            desc: lab + '。每題下面有十格陣，先看圖、想一想再寫答案。全對且 ' + T + ' 秒內交卷拿銅牌，更快有銀牌、金牌。',
+            maxUnique: cfg.count
+          };
+        },
+        samples: samples,
+        check: check
+      },
+      generate: generate,
+      validate: validate,
+      selfTest: {
+        cfg: { kind: 'd2d2', carry: 'ones', count: 10, seconds: 160 },
+        good: [
+          { a: 47, op: '+', b: 25, tag: 'C' }, { a: 68, op: '+', b: 94, tag: 'C' }, { a: 19, op: '+', b: 81, tag: 'C' }
+        ],
+        bad: [
+          { a: 41, op: '+', b: 25, tag: 'C' },    // 個位 1 + 5 = 6，沒有進位
+          { a: 47, op: '+', b: 25, tag: 'N' },    // 標成不進位，但個位 7 + 5 進位
+          { a: 7, op: '+', b: 25, tag: 'C' },     // 被加數不是兩位數
+          { a: 47, op: '+', b: 125, tag: 'C' },   // 加數不是兩位數
+          { a: 47, op: '-', b: 25, tag: 'C' },    // 不是加法
+          { a: 40, op: '+', b: 30, tag: 'N' }     // 不進位也不是「個位進位」，且個位是 0
+        ]
+      }
+    }]
   });
 })();
 
@@ -2402,180 +3191,577 @@ body.playing { overflow: hidden; }
   });
 })();
 
-/* 單元模組：加法與十格陣（18 以內湊十、兩位數以上加法）
- *
- * 目的：幼兒時用十格陣學會「湊十」，隔了一段時間畫面忘了，計算變慢、變容易錯。
- * 每一題都會在題目下面擺出「被加數」「加數」各自的十格陣（assets/tenframe.js），讓孩子把畫面印在腦中；
- * 標題列「十格陣」鍵可關掉（等孩子熟了，自己想畫面）。答錯時寫出湊十的步驟，並畫出「湊十」圖。
- *
- * 老師可在畫面上自選四件事（settings）：
- *   1. 範圍：18 以內（一位數＋一位數）／兩位數＋兩位數／三位數＋兩位數／三位數＋三位數
- *   2. 進位：不進位／個位要進位（湊十）／混合（一半不進位、一半進位）
- *   3. 這一回幾題：10 或 20 題
- *   4. 完成秒數：交卷的目標秒數 T（銅牌門檻），金 T/2、銀 3T/4、銅 T，與其他單元相同
- *
- * 規則解讀（改規則請同步更新 references/module-api.md）：
- *   - 「個位要進位」＝ 被加數個位 ＋ 加數個位 ≥ 10（十位、百位是否進位不限，例如 67 + 58 = 125）。
- *   - 「不進位」＝ 每一位數相加都不滿 10（例如 42 + 35 = 77），而且兩個數的個位都不是 0（個位的十格陣才有點點可看）。
- *   - 「混合」＝ 一半題目不進位、一半個位進位（題數是奇數時差 1），順序打亂。
- *   - 範圍 18 以內：兩個數都是 1～9；兩位數＝10～99；三位數＝100～999。被加數是位數較多（或相同）的那一個。
- *   - 同一回題目不重複、相鄰兩題不同。
- *   紀錄分類（最佳時間、成長足跡）依「範圍＋進位＋題數」分開，因為不同組合的難度差很多。
- */
+/* blocks.js — 「積木乘法」一本書：把乘法算式排成積木（湊十、補十、十條、百板），有逐步動畫、想像模式、練習與計時挑戰。
+ * 資料（挑戰紀錄）存在這台裝置的 localStorage（blockMul.records.v1），與練習系統的紀錄分開。 */
 (function () {
-  var kit = MathCore.kit;
-  var SECONDS = [80, 120, 160, 200, 240, 300, 400, 600];   // 都是 4 的倍數，T/2、3T/4 才會是整數
+  'use strict';
+  const root = document.getElementById('v-blocks');
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const COL = ["#2f7de1", "#ff8a3d", "#20b486", "#e3489b", "#8b5cf6", "#f2b705", "#0fb5c9", "#ef4444", "#64748b"];
+  const NEG = "#e03131";
+  const PRE = [[8, 7], [6, 8], [4, 7], [9, 7], [6, 9], [7, 7], [23, 7], [48, 6], [14, 12], [23, 14], [36, 25], [123, 12]];
+  let st = { a: 8, b: 7, sa: 0, sb: 5, sub: null, step: 99, img: false, open: new Set() };
+  const inkColor = () => getComputedStyle(root).color;
 
-  var KINDS = {
-    d1d1: { label: '18 以內（湊十）', a: [1, 9], b: [1, 9] },
-    d2d2: { label: '兩位數＋兩位數', a: [10, 99], b: [10, 99] },
-    d3d2: { label: '三位數＋兩位數', a: [100, 999], b: [10, 99] },
-    d3d3: { label: '三位數＋三位數', a: [100, 999], b: [100, 999] }
-  };
-  var KIND_KEYS = ['d1d1', 'd2d2', 'd3d2', 'd3d3'];
-  var CARRY = { none: '不進位', ones: '個位進位（湊十）', mix: '混合' };
-
-  function rewardsFor(T) { return [{ limit: T / 2, medal: '金' }, { limit: T * 3 / 4, medal: '銀' }, { limit: T, medal: '銅' }]; }
-
-  // 一個數由低位到高位的各位數字，例如 125 → [5, 2, 1]
-  function cols(n) { return String(n).split('').reverse().map(Number); }
-
-  // 「不進位」('N') 或「個位進位」('C')；不屬於這兩種（例如只有十位進位）回傳 ''
-  function classify(a, b) {
-    var x = cols(a), y = cols(b), i, any = false;
-    if (x[0] + y[0] >= 10) return 'C';
-    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) any = true;
-    if (any || x[0] === 0 || y[0] === 0) return '';
-    return 'N';
-  }
-
-  function makeNumber(rng, range, onesMin) {
-    var n;
-    do { n = kit.int(rng, range[0], range[1]); } while (n % 10 < onesMin);
-    return n;
-  }
-
-  // 湊十的說明（答錯時顯示、也存進錯題本）：由個位往上一位一位講
-  function explain(a, b) {
-    var x = cols(a), y = cols(b), len = Math.max(x.length, y.length), names = ['個位', '十位', '百位', '千位'], out = [], carry = 0, i, s, u, v;
-    for (i = 0; i < len; i++) {
-      u = x[i] || 0; v = y[i] || 0; s = u + v + carry;
-      if (i === 0 && s >= 10) {
-        var big = Math.max(u, v), small = Math.min(u, v), fill = 10 - big, rest = small - fill;
-        out.push('個位 ' + big + ' + ' + small + '：把 ' + small + ' 拆成 ' + fill + ' 和 ' + rest + '，' + big + ' + ' + fill + ' 湊成 10，剩下 ' + rest + '，個位是 ' + rest + '，進 1 個十');
-      } else if (len > 1 || carry) {
-        out.push(names[i] + ' ' + u + ' + ' + v + (carry ? ' + 進位 1' : '') + ' = ' + s + (s >= 10 ? '，寫 ' + (s - 10) + '，進 1' : ''));
-      }
-      carry = s >= 10 ? 1 : 0;
+  function pv(n) { const s = String(n); const r = []; for (let i = 0; i < s.length; i++) { const d = +s[i] * 10 ** (s.length - 1 - i); if (d) r.push(d); } return r; }
+  /* 湊十：一位數先找「切出一塊剛好是整十」的切法；遇到 9 就補成 10 再拿掉；二位數依十位、個位切 */
+  function auto(a, b) {
+    if (a < 10 && b < 10) {
+      if (a === 9 && b > 1) return { sa: 0, sb: 0, sub: "a" };
+      if (b === 9 && a > 1) return { sa: 0, sb: 0, sub: "b" };
+      if (b > 5 && (a * 5) % 10 === 0) return { sa: 0, sb: 5, sub: null };
+      if (a > 5 && (b * 5) % 10 === 0) return { sa: 5, sb: 0, sub: null };
+      if (b > 5) return { sa: 0, sb: 5, sub: null };
+      if (a > 5) return { sa: 5, sb: 0, sub: null };
+      return { sa: 0, sb: 0, sub: null };
     }
-    if (len === 1 && !(u + v >= 10)) return a + ' + ' + b + ' = ' + (a + b) + '，不到 10，不用進位';
-    return out.join('；') + '。所以 ' + a + ' + ' + b + ' = ' + (a + b);
+    const f = n => n >= 10 && n < 100 && n % 10 ? Math.floor(n / 10) * 10 : 0;
+    return { sa: f(a), sb: f(b), sub: null };
+  }
+  function parts(n, s) { if (n >= 100) return pv(n); return s > 0 && s < n ? [s, n - s] : [n]; }
+  function plan(a, b, sa, sb, sub) {
+    const R = [];
+    if (sub === "a") { R.push({ c: 10, r: b, i: 0, j: 0, k: 0 }); R.push({ c: 10 - a, r: b, i: 1, j: 0, k: 1, neg: true }); return { cp: [10], rp: [b], R }; }
+    if (sub === "b") { R.push({ c: a, r: 10, i: 0, j: 0, k: 0 }); R.push({ c: a, r: 10 - b, i: 0, j: 1, k: 1, neg: true }); return { cp: [a], rp: [10], R }; }
+    const cp = parts(a, sa), rp = parts(b, sb);
+    rp.forEach((r, j) => cp.forEach((c, i) => R.push({ c, r, i, j, k: R.length })));
+    return { cp, rp, R };
+  }
+  const regions = () => plan(st.a, st.b, st.sa, st.sb, st.sub);
+  function say(z) {
+    if (z.neg) return `多算了 ${z.r} 個 ${z.c}，要拿掉`;
+    const { c, r } = z, u = n => n >= 100 && n % 100 === 0 ? [n / 100, "百"] : n >= 10 && n % 10 === 0 ? [n / 10, "十"] : [n, ""];
+    const [cn, cu] = u(c), [rn, ru] = u(r);
+    if (cu && ru) { const zz = { "十十": "百", "百十": "千", "十百": "千", "百百": "萬" }[cu + ru]; return `${rn}個${ru} 乘 ${cn}個${cu} → ${cn * rn}個${zz}`; }
+    const p = c * r; return `${r}個${c}` + (p % 10 === 0 && p > 0 && c < 10 && r < 10 ? "，剛好湊成整十" : "");
+  }
+  function line(R) { return R.map((z, i) => (i ? (z.neg ? " − " : " + ") : "") + z.c * z.r).join(""); }
+  function setInputs(a, b, d) {
+    st.a = a; st.b = b; Object.assign(st, d || auto(a, b)); st.step = 99; st.open.clear();
+    $("ia").value = a; $("ib").value = b; syncSliders(); draw();
+  }
+  function syncSliders() {
+    for (const [k, n, lab, name, sk] of [["sa", st.a, "la", "被乘數", "a"], ["sb", st.b, "lb", "乘數", "b"]]) {
+      const el = $(k);
+      if (n >= 100) { el.disabled = true; $(lab).textContent = `${name} ${n} 依位值切成 ${pv(n).join(" + ")}`; continue; }
+      el.disabled = n < 2; el.max = Math.max(0, n - 1); el.value = st.sub ? 0 : st[k];
+      if (st.sub === sk) { $(lab).textContent = `補十：${name} ${n} = 10 − ${10 - n}`; continue; }
+      const s = st.sub ? 0 : st[k]; $(lab).textContent = s > 0 && s < n ? `切開${name}：${n} = ${s} + ${n - s}` : `${name} ${n}（不切）`;
+    }
   }
 
-  function makeQ(rng, kind, tag) {
-    var k = KINDS[kind], a, b, t, tries = 0;
-    do {
-      if (++tries > 400) throw new Error('加法出題失敗 ' + kind + tag);
-      a = makeNumber(rng, k.a, 1); b = makeNumber(rng, k.b, 1);
-      t = classify(a, b);
-    } while (t !== tag);
-    return { a: a, op: '+', b: b, tag: tag, why: explain(a, b) };
+  function draw() {
+    const svg = $("svg"), W = $("fig").clientWidth || 600;
+    const { cp, rp, R } = regions(), n = R.length;
+    const prop = st.a < 100 && st.b < 100;
+    const L = 46, T = 36, g = 10, maxH = Math.min(540, Math.max(300, innerHeight * .62));
+    const A = st.sub === "a" ? 10 : st.a, B = st.sub === "b" ? 10 : st.b;
+    let xs = [], ws = [], ys = [], hs = [], unit = 0;
+    if (prop) {
+      unit = Math.min(44, (W - L - 12 - g * (cp.length - 1)) / A, (maxH - T - g * (rp.length - 1)) / B);
+      let x = L; cp.forEach(c => { xs.push(x); ws.push(c * unit); x += c * unit + g; });
+      let y = T; rp.forEach(r => { ys.push(y); hs.push(r * unit); y += r * unit + g; });
+    } else {
+      const sh = a => a.map(v => Math.log10(v) + 1), fit = (a, tot) => { const s = sh(a), S = s.reduce((p, q) => p + q, 0); return s.map(v => Math.max(56, v / S * tot)); };
+      ws = fit(cp, W - L - 12 - g * (cp.length - 1)); hs = fit(rp, Math.min(360, maxH) - T - g * (rp.length - 1));
+      let x = L; ws.forEach(w => { xs.push(x); x += w + g; }); let y = T; hs.forEach(h => { ys.push(y); y += h + g; });
+    }
+    const H = ys[ys.length - 1] + hs[hs.length - 1] + 12;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+    let defs = `<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fff" opacity=".55"/><line x1="0" y1="0" x2="0" y2="8" stroke="${NEG}" stroke-width="3"/></pattern>`, body = "";
+    const ink = inkColor();
+    const tl = (x, y, t, anc = "middle") => `<text x="${x}" y="${y}" text-anchor="${anc}" font-family="Baloo 2" font-weight="800" font-size="20" fill="${ink}">${t}</text>`;
+    cp.forEach((c, i) => body += tl(xs[i] + ws[i] / 2, T - 12, st.sub === "a" ? `10（${st.a} 補 1 成 10）` : c));
+    rp.forEach((r, j) => body += tl(L - 10, ys[j] + hs[j] / 2 + 7, r, "end"));
+    if (st.sub === "b") body += `<text x="4" y="${T - 12}" font-size="13" font-weight="700" fill="${ink}">${st.b} 組補成 10 組</text>`;
+    R.forEach(z => {
+      let X = xs[z.i] ?? xs[0], Y = ys[z.j] ?? ys[0], w = (ws[z.i] ?? ws[0]), h = (hs[z.j] ?? hs[0]);
+      if (z.neg) {
+        if (st.sub === "a") { X = xs[0] + st.a * unit; w = z.c * unit; Y = ys[0]; h = hs[0]; }
+        else { Y = ys[0] + st.b * unit; h = z.r * unit; X = xs[0]; w = ws[0]; }
+      }
+      const col = z.neg ? NEG : COL[z.k % COL.length];
+      const shown = !st.img && z.k < st.step, ans = st.img ? st.open.has(z.k) : z.k < st.step;
+      if (shown && z.neg) {
+        body += `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="url(#hatch)"/>`;
+      } else if (shown) {
+        if (prop && unit >= 7) {
+          const r = Math.min(3, unit * .15);
+          defs += `<pattern id="p${z.k}" x="${X}" y="${Y}" width="${unit}" height="${unit}" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="${unit - 2}" height="${unit - 2}" rx="${r}" fill="${col}"/><rect x="1.5" y="1.5" width="${unit - 3}" height="${Math.max(1, unit * .22)}" rx="${r}" fill="#fff" opacity=".28"/></pattern>`;
+          body += `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="url(#p${z.k})"/>`;
+        } else body += `<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="4" fill="${col}" opacity="${prop ? .9 : .85}"/>`;
+        if (prop) {
+          for (let q = 10; q < z.c; q += 10) body += `<line x1="${X + q * unit}" y1="${Y}" x2="${X + q * unit}" y2="${Y + h}" stroke="${ink}" stroke-width="2.5" opacity=".6"/>`;
+          for (let q = 10; q < z.r; q += 10) body += `<line x1="${X}" y1="${Y + q * unit}" x2="${X + w}" y2="${Y + q * unit}" stroke="${ink}" stroke-width="2.5" opacity=".6"/>`;
+        }
+      }
+      body += `<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="4" fill="${shown ? "none" : "transparent"}" stroke="${col}" stroke-width="${shown ? 2 : 2.5}" ${shown && !z.neg ? "" : 'stroke-dasharray="7 5"'} data-k="${z.k}" style="cursor:${st.img ? "pointer" : "default"}"/>`;
+      const txt = ans ? (z.neg ? "−" : "") + z.c * z.r : (st.img ? "?" : "");
+      if (txt) {
+        const fs = Math.max(13, Math.min(30, Math.min(w, h) * .42));
+        const pw = txt.length * fs * .58 + 14, ph = fs + 8;
+        const cy = z.neg || !R.some(q => q.neg) ? Y + h / 2 : (st.sub === "a" ? Y + h / 2 : Y + (st.b * unit) / 2);
+        const cx = !z.neg && st.sub === "a" ? X + (st.a * unit) / 2 : X + w / 2;
+        body += `<g pointer-events="none"><rect x="${cx - pw / 2}" y="${cy - ph / 2}" width="${pw}" height="${ph}" rx="${ph / 2}" fill="#fff" stroke="${col}" stroke-width="2"/><text x="${cx}" y="${cy + fs * .36}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${fs}" fill="#1d2433">${txt}</text></g>`;
+      }
+    });
+    svg.innerHTML = `<defs>${defs}</defs>${body}`;
+    $("figNote").textContent = st.sub ? `補十：先當成整整 10 來算，再把斜線那一塊多算的拿掉。` : prop ? `共 ${st.b} 列，每列 ${st.a} 顆。粗線圍起來的 10 × 10 是一塊百板，一列 10 顆是一條十。` : "數字太大，這是示意圖（不按比例），依位值切開。";
+    eq(R, n);
+    $("bNext").disabled = st.img || st.step > n;
+  }
+  function eq(R, n) {
+    const tot = st.a * st.b; let h = "";
+    R.forEach(z => {
+      const col = z.neg ? NEG : COL[z.k % COL.length], vis = st.img ? st.open.has(z.k) : z.k < st.step;
+      h += `<div class="row${vis || st.img ? "" : " ghost"}"><span class="bsw" style="background:${col}"></span><div><div class="big num">${z.neg ? "拿掉 " : ""}${z.c} × ${z.r} = ${vis ? z.c * z.r : "?"}</div><div class="say">${say(z)}</div></div></div>`;
+    });
+    $("eqList").innerHTML = h;
+    $("eqTitle").textContent = `算式卡：${st.a} × ${st.b}`;
+    const done = st.img ? st.open.size === n : st.step > n;
+    const head = R.some(z => z.neg) ? "補十再拿掉" : "加起來";
+    $("eqTot").innerHTML = n > 1 ? (done ? `<small>${head}</small>${line(R)} = ${tot}` : `<small>${head}</small>?`) : (done ? `<small>答案</small>${tot}` : "");
   }
 
-  function generate(rng, kit2, cfg) {
-    var count = cfg.count, tags = [], i, n, c;
-    if (cfg.carry === 'none') for (i = 0; i < count; i++) tags.push('N');
-    else if (cfg.carry === 'ones') for (i = 0; i < count; i++) tags.push('C');
-    else { c = Math.floor(count / 2); for (i = 0; i < count; i++) tags.push(i < c ? 'N' : 'C'); if (count % 2) tags[count - 1] = rng() < 0.5 ? 'N' : 'C'; }
-    var out = kit.unique(count, function (idx) { return makeQ(rng, cfg.kind, tags[idx]); });
-    // unique 逐題依序用 tags[idx]，打亂順序後相鄰不要一樣
-    var same = function (l) { for (var j = 1; j < l.length; j++) if (l[j].a === l[j - 1].a && l[j].b === l[j - 1].b) return true; return false; };
-    for (n = 0; n < 200; n++) { out = kit.shuffle(rng, out); if (!same(out)) break; }
+  $("presets").innerHTML = PRE.map(([a, b]) => `<button type="button" data-a="${a}" data-b="${b}">${a} × ${b}</button>`).join("");
+  $("presets").addEventListener("click", e => { const t = e.target.closest("button"); if (t) setInputs(+t.dataset.a, +t.dataset.b); });
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+v || lo)));
+  $("ia").addEventListener("change", () => setInputs(clamp($("ia").value, 1, 999), st.b));
+  $("ib").addEventListener("change", () => setInputs(st.a, clamp($("ib").value, 1, 99)));
+  const man = (k, v) => { if (st.sub) { st.sa = 0; st.sb = 0; st.sub = null; } st[k] = v; st.step = 99; st.open.clear(); syncSliders(); draw(); };
+  $("sa").addEventListener("input", e => man("sa", +e.target.value));
+  $("sb").addEventListener("input", e => man("sb", +e.target.value));
+  $("bAuto").onclick = () => setInputs(st.a, st.b);
+  $("bReset").onclick = () => { st.step = 0; st.open.clear(); draw(); };
+  $("bNext").onclick = () => { st.step = Math.min(st.step + 1, regions().R.length + 1); draw(); };
+  $("bAll").onclick = () => { st.step = 99; const n = regions().R.length; if (st.img) for (let k = 0; k < n; k++) st.open.add(k); draw(); };
+  $("bImg").onclick = () => { st.img = !st.img; st.open.clear(); $("bImg").classList.toggle("on", st.img); $("bImg").setAttribute("aria-pressed", st.img); $("bImg").textContent = st.img ? "想像模式：開啟中（點方塊對答案）" : "想像模式：遮住積木"; draw(); };
+  $("svg").addEventListener("click", e => { const k = e.target.dataset && e.target.dataset.k; if (!st.img || k == null) return; st.open.has(+k) ? st.open.delete(+k) : st.open.add(+k); draw(); });
+  new ResizeObserver(() => draw()).observe($("fig"));
+
+  /* 練習 */
+  let P = null;
+  const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  function gen(t) {
+    let a, b, d = null;
+    if (t === "1") { a = rnd(2, 9); b = rnd(6, 9); if (rnd(0, 1)) [a, b] = [b, a]; }
+    else if (t === "5") { a = [2, 4, 6, 8][rnd(0, 3)]; b = rnd(6, 9); d = { sa: 0, sb: 5, sub: null }; }
+    else if (t === "9") { const m = rnd(2, 9); if (rnd(0, 1)) { a = 9; b = m; } else { a = m; b = 9; } }
+    else if (t === "2") { do { a = rnd(12, 98); } while (a % 10 === 0); b = rnd(3, 9); }
+    else { do { a = rnd(12, 49); b = rnd(11, 29); } while (a % 10 === 0 || b % 10 === 0); }
+    d = d || auto(a, b);
+    return { a, b, d, R: plan(a, b, d.sa, d.sb, d.sub).R };
+  }
+  function fillHTML(q) {
+    return q.R.map((z, i) => `<label class="num"><span class="bsw" style="background:${z.neg ? NEG : COL[i]};margin:0"></span>${z.neg ? "要拿掉 " : ""}${z.c} × ${z.r} = <input inputmode="none" readonly data-v="${z.c * z.r}" aria-label="${z.c} 乘 ${z.r}"></label>`).join("");
+  }
+  const PRAISE = ["全對！積木已經在你腦袋裡了。", "太棒了，切得又快又準！", "答對了！你很會湊十喔。", "好厲害，這題難不倒你！", "完全正確，繼續保持！"];
+  function newQ() {
+    P = gen($("pLv").value);
+    $("pQ").textContent = `${P.a} × ${P.b} = ?`;
+    $("pFill").innerHTML = fillHTML(P) +
+      `<label class="num">${P.R.some(z => z.neg) ? "拿掉之後" : "合起來"} = <input inputmode="none" readonly data-v="${P.a * P.b}" aria-label="答案"></label>`;
+    $("pMsg").textContent = "";
+  }
+  $("pNew").onclick = newQ; $("pLv").onchange = newQ;
+  $("pChk").onclick = () => {
+    if (!P) return; let ok = 0; const ins = [...$("pFill").querySelectorAll("input")];
+    ins.forEach(i => { const good = i.value.trim() !== "" && +i.value === +i.dataset.v; i.className = good ? "ok" : "no"; ok += good; });
+    $("pMsg").textContent = ok === ins.length ? PRAISE[rnd(0, PRAISE.length - 1)] + " 再出一題吧！" : `已經對了 ${ok} 格，很不錯！紅色的再想想看，或按「用積木看」。`;
+  };
+  const look = q => { setInputs(q.a, q.b, q.d); st.step = 0; draw(); scrollTo({ top: $("fig").getBoundingClientRect().top + scrollY - 120, behavior: "smooth" }); };
+  $("pShow").onclick = () => { if (P) look(P); };
+
+  /* 十題挑戰（正計時） */
+  const KEY = "blockMul.records.v1";
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const save = r => { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) { } };
+  const mmss = t => { t = Math.round(t); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  let C = null, tick = null;
+  const cN = () => +(root.querySelector("input[name=cN]:checked") || { value: 10 }).value;
+  const ckey = () => $("cLv").value + ($("cSc").checked ? "s" : "q") + (cN() === 5 ? "5" : "");
+  function hist() {
+    const k = ckey(), rs = load().filter(r => r.k === k).slice(-8).reverse();
+    const done = rs.filter(r => r.s === (r.n || 10));
+    $("cBest").textContent = done.length ? `全對最快：${mmss(Math.min(...done.map(r => r.t)))}` : "";
+    if (!rs.length) { $("cHist").innerHTML = `<p class="say">還沒有紀錄。第一次挑戰就是最好的開始！</p>`; return; }
+    const mx = Math.max(...rs.map(r => r.t));
+    $("cHist").innerHTML = `<table><thead><tr><th>日期</th><th style="text-align:right">答對</th><th style="text-align:right">用時</th><th style="width:40%"></th></tr></thead><tbody>${rs.map(r => `<tr><td>${r.d}</td><td class="n">${r.s} / ${r.n || 10}</td><td class="n">${mmss(r.t)}</td><td><div class="hb" style="width:${Math.max(4, r.t / mx * 100)}%"></div></td></tr>`).join("")}</tbody></table>`;
+  }
+  function startC() {
+    const t = $("cLv").value, sc = $("cSc").checked, seen = new Set(), items = [];
+    let guard = 0;
+    while (items.length < cN() && guard++ < 500) { const q = gen(t), k = q.a + "x" + q.b; if (seen.has(k) && guard < 400) continue; seen.add(k); items.push(q); }
+    C = { t, sc, items, k: ckey(), start: Date.now(), done: false };
+    $("cheer").classList.remove("on");
+    $("cGrid").innerHTML = items.map((q, i) => `<div class="qc" data-i="${i}"><div class="qn">第 ${i + 1} 題</div><div class="qq">${q.a} × ${q.b}</div>${sc ? `<div class="fill">${fillHTML(q)}</div>` : ""}<div class="fill"><label class="num">答案 = <input inputmode="none" readonly class="fin" data-v="${q.a * q.b}" aria-label="第 ${i + 1} 題答案"></label></div><div class="bfb"></div></div>`).join("");
+    $("cDone").disabled = false; $("cGo").textContent = "重新出一頁";
+    clearInterval(tick); tick = setInterval(() => { $("cT").textContent = mmss((Date.now() - C.start) / 1000); }, 250);
+    prog();
+    const f = $("cGrid").querySelector("input"); if (f) f.focus({ preventScroll: true });
+  }
+  function prog() {
+    if (!C || C.done) return;
+    const n = [...$("cGrid").querySelectorAll(".fin")].filter(i => i.value.trim() !== "").length;
+    $("cProg").textContent = n === cN() ? `${n} 題都寫完了，檢查一下就可以交卷！` : n >= Math.ceil(cN() / 2) ? `已經寫完 ${n} 題，過一半了，加油！` : `已經寫完 ${n} / ${cN()} 題`;
+  }
+  $("cGrid").addEventListener("input", prog);
+  $("cGrid").addEventListener("click", e => { const b = e.target.closest("button[data-look]"); if (b && C) look(C.items[+b.dataset.look]); });
+  function finishC() {
+    if (!C || C.done) return;
+    C.done = true; clearInterval(tick);
+    const sec = (Date.now() - C.start) / 1000; $("cT").textContent = mmss(sec);
+    let score = 0;
+    [...$("cGrid").querySelectorAll(".qc")].forEach((card, i) => {
+      const ins = [...card.querySelectorAll("input")]; let allOk = true;
+      ins.forEach(x => { const g = x.value.trim() !== "" && +x.value === +x.dataset.v; x.className = (x.classList.contains("fin") ? "fin " : "") + (g ? "ok" : "no"); if (!g) allOk = false; });
+      const fin = card.querySelector(".fin"), right = +fin.value === +fin.dataset.v && fin.value.trim() !== "";
+      if (right) score++;
+      card.classList.add(right ? "right" : "wrong");
+      card.querySelector(".bfb").innerHTML = right ? (allOk ? "答對了！" : "答案對了，拆解再看一下") : `正確答案是 ${C.items[i].a * C.items[i].b}<button type="button" data-look="${i}">用積木看</button>`;
+    });
+    const all = load(), prev = all.filter(r => r.k === C.k), last = prev[prev.length - 1];
+    const bestDone = prev.filter(r => r.s === (r.n || 10)).map(r => r.t);
+    const now = new Date(), d = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    all.push({ k: C.k, d, s: score, n: cN(), t: Math.round(sec) }); save(all.slice(-300));
+    const head = score === cN() ? `${score} 題全對，太厲害了！` : score >= cN() * .8 ? `答對 ${score} 題，差一點點就全對，很棒！` : score >= cN() / 2 ? `答對 ${score} 題，你已經抓到方法了！` : `答對 ${score} 題，願意挑戰就很了不起！`;
+    let p1 = "";
+    if (!last) p1 = `第一次挑戰，用了 ${mmss(sec)}。這就是你的起點，下次來超越自己！`;
+    else {
+      const dt = Math.round(last.t - sec), ds = score - last.s;
+      if (score === cN() && (!bestDone.length || sec < Math.min(...bestDone))) p1 = `新紀錄！這是你全對最快的一次，用了 ${mmss(sec)}。`;
+      else if (dt > 0 && ds >= 0) p1 = `比上次快了 ${dt} 秒${ds > 0 ? `，還多對了 ${ds} 題` : ""}，越來越熟練了！`;
+      else if (ds > 0) p1 = `比上次多對了 ${ds} 題，進步看得見！`;
+      else if (dt > 0) p1 = `比上次快了 ${dt} 秒！下次慢一點點、穩一點點，一定能全對。`;
+      else p1 = `這次用了 ${mmss(sec)}。每多練一次，積木就在腦袋裡更清楚一點。`;
+    }
+    const p2 = score === cN() ? "休息一下，或換一個更難的題型挑戰看看。" : "錯的題目按「用積木看」，看完再挑戰一次吧！";
+    $("cStar").textContent = score; $("cH").textContent = head; $("cP1").textContent = p1; $("cP2").textContent = p2;
+    $("cheer").classList.add("on"); $("cProg").textContent = `完成！答對 ${score} / ${cN()} 題`;
+    $("cDone").disabled = true; hist();
+    $("cheer").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  $("cGo").onclick = startC; $("cDone").onclick = finishC;
+  root.querySelectorAll("input[name=cN]").forEach(r => r.onchange = () => $("cLv").onchange());
+  $("cLv").onchange = $("cSc").onchange = () => { clearInterval(tick); C = null; $("cGrid").innerHTML = ""; $("cheer").classList.remove("on"); $("cT").textContent = "00:00"; $("cProg").textContent = "按「開始挑戰」就會開始計時"; $("cDone").disabled = true; $("cGo").textContent = "開始挑戰"; hist(); };
+  hist();
+  syncSliders(); draw(); newQ();
+
+  // 離開這本書時停掉計時，回來時重畫（畫面寬度可能改變）
+  MathViews.register('blocks', {
+    show: function () { draw(); },
+    hide: function () { if (C && !C.done) { $("cLv").onchange(); } }
+  });
+})();
+
+/* india.js — 「印度數學乘法」一本書：10～20、20～100、三位數相乘、三位數 × 二位數（交叉相乘），
+ * 有積木搬移動畫、交叉連線、答案格、練習與計時演練。演練紀錄存在這台裝置（india.records.v1）。 */
+(function () {
+  'use strict';
+  const root = document.getElementById('v-india');
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const SC = ["#8b5cf6", "#ff8a3d", "#2f7de1", "#20b486", "#e3489b"];
+  const PCOL = ["#2f7de1", "#20b486", "#ff8a3d", "#e3489b", "#8b5cf6"];
+  const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const dg = (n, len) => String(n).padStart(len, "0").split("").map(Number);
+  const p2 = n => String(n).padStart(2, "0");
+  const inkColor = () => getComputedStyle(root).color;
+  let I = { L: 1, sub: "a", a: 12, b: 13, step: 0, P: null };
+
+  function stepsL1(a, b) {
+    const a0 = a % 10, b0 = b % 10, T = Math.floor(a / 10) * 10, x = (a + b0) * T, y = a0 * b0, big = T > 10; return [
+      { q: `(${a} + ${b0}) × ${T} =`, f: `(${a} + ${b0}) × ${T} = ${x}`, v: x, s: (big ? `十位數字相同，用 10～20 的方法：` : "") + `把下面那條 ${T} × ${b0} 的積木轉過來，接到右邊` },
+      { q: `${a0} × ${b0} =`, f: `${a0} × ${b0} = ${y}`, v: y, s: `角落剩下 ${a0} × ${b0}，就是兩個個位相乘` },
+      { q: `${x} + ${y} =`, f: `${x} + ${y} = ${a * b}`, v: a * b, s: "合起來就是答案", fin: 1 }];
+  }
+  const sameT = (a, b) => a >= 20 && Math.floor(a / 10) === Math.floor(b / 10);
+  function stepsL2(a, b) {
+    if (sameT(a, b)) return stepsL1(a, b);
+    const [a1, a0] = dg(a, 2), [b1, b0] = dg(b, 2), p = a1 * b1 * 100, q = a0 * b1 * 10 + b0 * a1 * 10, r = a0 * b0; return [
+      { q: `${a1 * 10} × ${b1 * 10} =`, f: `${a1 * 10} × ${b1 * 10} = ${p}`, v: p, s: "步驟一：十位的整十相乘", pr: [[1, 1]] },
+      { q: `${a0} × ${b1 * 10} + ${b0} × ${a1 * 10} =`, f: `${a0} × ${b1 * 10} + ${b0} × ${a1 * 10} = ${q}`, v: q, s: "步驟二：交叉相乘再相加", pr: [[0, 1], [1, 0]] },
+      { q: `${a0} × ${b0} =`, f: `${a0} × ${b0} = ${r}`, v: r, s: "步驟三：個位相乘", pr: [[0, 0]] },
+      { q: `${p} + ${q} + ${r} =`, f: `${p} + ${q} + ${r} = ${a * b}`, v: a * b, s: "步驟四：三個結果加起來", fin: 1 }];
+  }
+  function stepsL3a(a, b) {
+    const [A, , B] = dg(a, 3), [D, , C] = dg(b, 3), hi = A * D, mid = A * C + D * B, lo = B * C, cy = Math.floor(mid / 100);
+    const ms = mid >= 100 ? `${mid} 是三位數：只寫 ${p2(mid % 100)}，${cy} 加到高位（${hi} + ${cy} = ${hi + cy}）` : mid < 10 ? `不足兩位，寫成「0${mid}」` : "寫在中間兩格";
+    return [
+      { q: `高位：${A} × ${D} =`, f: `高位：${A} × ${D} = ${hi}`, v: hi, s: hi < 10 ? "百位乘百位，不足兩格時前一格留空" : "百位乘百位，寫在最左邊兩格", pr: [[2, 2]] },
+      { q: `中位：${A} × ${C} + ${D} × ${B} =`, f: `中位：${A} × ${C} + ${D} × ${B} = ${mid}`, v: mid, s: ms, pr: [[2, 0], [0, 2]] },
+      { q: `低位：${B} × ${C} =`, f: `低位：${B} × ${C} = ${lo}`, v: lo, s: lo < 10 ? `不足兩位，寫成「0${lo}」` : "寫在最右邊兩格", pr: [[0, 0]] },
+      { q: `從左到右寫下來：${a} × ${b} =`, f: `從左到右寫下來：${a * b}`, v: a * b, s: "三個部分依序寫，不是相加", fin: 1 }];
+  }
+  function stepsX(a, b) {
+    const A = dg(a, 3).reverse(), B = dg(b, 3).reverse(); let c = 0; const out = [];
+    for (let k = 0; k < 5; k++) {
+      const pr = [], t = []; let s = 0;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (i + j === k) { pr.push([i, j]); t.push(`${A[i]}×${B[j]}`); s += A[i] * B[j]; }
+      const tot = s + c, last = k === 4, d = last ? tot : tot % 10, nc = last ? 0 : Math.floor(tot / 10);
+      const tx = t.join(" + ") + (c ? ` + ${c}（進位）` : "");
+      out.push({
+        q: `步驟${"一二三四五"[k]}：${tx} =`, f: `${tx} = ${tot}`, v: tot, pr, k, w: d, cin: c, cout: nc,
+        s: `步驟${"一二三四五"[k]}：` + (last ? `整個寫在最左邊：${tot}` : `寫 ${d}` + (nc ? `，待進位 ${nc}` : "，不用進位"))
+      });
+      c = nc;
+    }
+    out.push({ q: `由右到左寫下來：${a} × ${b} =`, f: `由右到左寫下來：${a * b}`, v: a * b, s: "步驟六：每一步寫下的數字合起來就是答案", fin: 1 });
     return out;
   }
+  const tens0 = n => Math.floor(n / 10) % 10 === 0;
+  const LS = {
+    1: {
+      t: "介於 10～20 之間的乘法", rule: "兩個數都在 11～19：把乘數的個位加到被乘數上，乘以 10；再加上兩個個位相乘。",
+      ok: (a, b) => a >= 11 && a <= 19 && b >= 11 && b <= 19, msg: "這一課的兩個數都要在 11 到 19 之間喔。",
+      pre: [[12, 13], [14, 16], [17, 18], [19, 19]], gen: () => [rnd(11, 19), rnd(11, 19)], steps: stepsL1
+    },
+    2: {
+      t: "介於 20～100 之間的乘法", rule: "十位的整十相乘；交叉相乘再相加；個位相乘；最後三個結果加起來。如果兩個數的十位數字相同，就改用 10～20 的方法：(被乘數 + 乘數的個位) × 整十，再加上個位相乘。",
+      ok: (a, b) => a >= 20 && a <= 99 && b >= 20 && b <= 99, msg: "這一課的兩個數都要在 20 到 99 之間喔。",
+      pre: [[26, 37], [23, 27], [45, 45], [73, 64], [86, 84], [99, 98]], gen: () => { if (Math.random() < .4) { const t = rnd(2, 9); return [t * 10 + rnd(1, 9), t * 10 + rnd(1, 9)]; } return [rnd(21, 99), rnd(21, 99)]; }, steps: stepsL2
+    },
+    "3a": {
+      t: "三位數相乘（十位是 0）", rule: "高位 = 百位 × 百位；中位 = 交叉相乘再相加；低位 = 個位 × 個位。每一部分佔兩格，從左到右寫下來。",
+      ok: (a, b) => a >= 101 && a <= 909 && b >= 101 && b <= 909 && tens0(a) && tens0(b), msg: "這一課要用十位是 0 的三位數，例如 209、307。",
+      pre: [[209, 307], [101, 104], [504, 304], [509, 908]], gen: () => [rnd(1, 9) * 100 + rnd(1, 9), rnd(1, 9) * 100 + rnd(1, 9)], steps: stepsL3a
+    },
+    "3b": {
+      t: "任意三位數相乘", rule: "從個位開始，由右到左交叉相乘。每一步只寫下個位數，其餘進位給下一步，第五步整個寫下。",
+      ok: (a, b) => a >= 100 && a <= 999 && b >= 100 && b <= 999, msg: "這一課的兩個數都要是三位數喔。",
+      pre: [[165, 247], [123, 312], [344, 456], [999, 999]], gen: () => [rnd(101, 999), rnd(101, 999)], steps: stepsX
+    },
+    4: {
+      t: "三位數 × 二位數", rule: "在二位數前面補一個 0，變成三位數 × 三位數，再用交叉相乘。例如 268 × 48 = 268 × 048。",
+      ok: (a, b) => a >= 100 && a <= 999 && b >= 10 && b <= 99, msg: "被乘數要是三位數、乘數要是二位數喔。",
+      pre: [[268, 48], [638, 87], [173, 27], [999, 99]], gen: () => [rnd(101, 999), rnd(11, 99)], steps: stepsX
+    }
+  };
+  const key = () => I.L === 3 ? "3" + I.sub : String(I.L);
+  const cfg = () => LS[key()];
 
-  // 依老師的文字規則獨立檢查一題（用逐位數字，不依賴出題程式）
-  function validate(q, cfg) {
-    if (q.op !== '+' || (q.tag !== 'N' && q.tag !== 'C')) return false;
-    var k = KINDS[cfg.kind];
-    if (!k || q.a < k.a[0] || q.a > k.a[1] || q.b < k.b[0] || q.b > k.b[1]) return false;
-    var x = cols(q.a), y = cols(q.b), i, carryAny = false, onesCarry = x[0] + y[0] >= 10;
-    for (i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) + (y[i] || 0) >= 10) carryAny = true;
-    if (q.tag === 'C' && !onesCarry) return false;
-    if (q.tag === 'N' && (carryAny || x[0] === 0 || y[0] === 0)) return false;
-    if (cfg.carry === 'none' && q.tag !== 'N') return false;
-    if (cfg.carry === 'ones' && q.tag !== 'C') return false;
-    return true;
+  /* 交叉圖 */
+  function drawX(S) {
+    const svg = $("ixd"), k = key();
+    if (k === "1" || sameT(I.a, I.b) && k === "2") { svg.style.display = "none"; return; }
+    svg.style.display = "";
+    const n = k === "2" ? 2 : 3, da = dg(I.a, n), db = dg(I.b, n), x = i => 200 - i * (n === 2 ? 70 : 60), ink = inkColor();
+    let h = "";
+    da.slice().reverse().forEach((d, i) => h += `<text x="${x(i)}" y="40" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="32" fill="${ink}">${d}</text>`);
+    db.slice().reverse().forEach((d, i) => h += `<text x="${x(i)}" y="128" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="32" fill="${ink}" opacity="${k === "4" && i === 2 ? .35 : 1}">${d}</text>`);
+    S.forEach((st, si) => (st.pr || []).forEach(([i, j]) => {
+      const col = st.k != null ? PCOL[st.k] : SC[si];
+      h += `<line class="xl" data-s="${si}" x1="${x(i)}" y1="50" x2="${x(j)}" y2="98" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;
+    }));
+    svg.innerHTML = h;
   }
-
-  function check(cfg, qs, R) {
-    var errs = [], nN = qs.filter(function (q) { return q.tag === 'N'; }).length, nC = qs.length - nN, i;
-    if (cfg.carry === 'mix' && Math.abs(nN - nC) > 1) errs.push('不進位與進位題數不平均 ' + nN + '／' + nC);
-    for (i = 1; i < qs.length; i++) if (qs[i].text === qs[i - 1].text) errs.push('第 ' + i + '、' + (i + 1) + ' 題相同');
-    if (new Set(qs.map(function (q) { return q.text; })).size !== qs.length) errs.push('題目有重複');
-    qs.forEach(function (q, j) { if (q.answer !== q.a + q.b) errs.push('第 ' + (j + 1) + ' 題答案不對'); if (!q.why) errs.push('第 ' + (j + 1) + ' 題沒有說明'); });
-    return errs;
-  }
-
-  var samples = [];
-  KIND_KEYS.forEach(function (k) { Object.keys(CARRY).forEach(function (c) { [10, 20].forEach(function (n) { samples.push({ kind: k, carry: c, count: n, seconds: 160 }); }); }); });
-  SECONDS.forEach(function (s) { samples.push({ kind: 'd2d2', carry: 'ones', count: 10, seconds: s }); });
-
-  MathCore.register({
-    id: 'add-tenframe',
-    title: '加法與十格陣',
-    grade: '十格陣・湊十・兩位數以上加法',
-    tip: '個位相加滿 10，就先把一個十格陣湊滿，滿 10 變成 1 個十，剩下的就是個位。',
-    mistakes: true,          // 答錯的題目放進錯題本
-    zhuyin: true,            // 畫面上的國字加注音（可關）
-    tenframe: true,          // 每題畫十格陣（可關）
-    trail: true,             // 顯示成長足跡（最近幾回的完成秒數）
-    pages: [{
-      id: 'p1',
-      title: '自選練習',
-      subtitle: '',
-      settings: {
-        fields: [
-          { key: 'kind', label: '範圍', type: 'single', default: 'd2d2',
-            choices: KIND_KEYS.map(function (k) { return { v: k, label: KINDS[k].label }; }) },
-          { key: 'carry', label: '進位', type: 'single', default: 'ones',
-            choices: Object.keys(CARRY).map(function (c) { return { v: c, label: CARRY[c] }; }) },
-          { key: 'count', label: '這一回幾題', type: 'single', default: 10,
-            choices: [{ v: 10, label: '10 題' }, { v: 20, label: '20 題' }] },
-          { key: 'seconds', label: '完成秒數（銅牌的時間，越短越難）', type: 'single', default: 160,
-            choices: SECONDS.map(function (s) { return { v: s, label: s + ' 秒' }; }) }
-        ],
-        resolve: function (cfg) {
-          var T = cfg.seconds, lab = KINDS[cfg.kind].label + '・' + CARRY[cfg.carry] + '・' + cfg.count + ' 題';
-          return {
-            count: cfg.count,
-            rewards: rewardsFor(T),
-            key: cfg.kind + cfg.carry + 'x' + cfg.count,
-            label: lab,
-            desc: lab + '。每題下面有十格陣，先看圖、想一想再寫答案。全對且 ' + T + ' 秒內交卷拿銅牌，更快有銀牌、金牌。',
-            maxUnique: cfg.count
-          };
-        },
-        samples: samples,
-        check: check
-      },
-      generate: generate,
-      validate: validate,
-      selfTest: {
-        cfg: { kind: 'd2d2', carry: 'ones', count: 10, seconds: 160 },
-        good: [
-          { a: 47, op: '+', b: 25, tag: 'C' }, { a: 68, op: '+', b: 94, tag: 'C' }, { a: 19, op: '+', b: 81, tag: 'C' }
-        ],
-        bad: [
-          { a: 41, op: '+', b: 25, tag: 'C' },    // 個位 1 + 5 = 6，沒有進位
-          { a: 47, op: '+', b: 25, tag: 'N' },    // 標成不進位，但個位 7 + 5 進位
-          { a: 7, op: '+', b: 25, tag: 'C' },     // 被加數不是兩位數
-          { a: 47, op: '+', b: 125, tag: 'C' },   // 加數不是兩位數
-          { a: 47, op: '-', b: 25, tag: 'C' },    // 不是加法
-          { a: 40, op: '+', b: 30, tag: 'N' }     // 不進位也不是「個位進位」，且個位是 0
-        ]
+  /* 主圖：建立一次，換步驟時只改樣式 */
+  function pattern(id, X, Y, u, col) { const r = Math.min(3, u * .15); return `<pattern id="${id}" x="${X}" y="${Y}" width="${u}" height="${u}" patternUnits="userSpaceOnUse"><rect x=".7" y=".7" width="${u - 1.4}" height="${u - 1.4}" rx="${r}" fill="${col}"/></pattern>`; }
+  function pill(x, y, t, col, si, fs = 20) { const w = String(t).length * fs * .6 + 16, h = fs + 10; return `<g class="lab" data-s="${si}" pointer-events="none"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#fff" stroke="${col}" stroke-width="2"/><text x="${x}" y="${y + fs * .36}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="${fs}" fill="#1d2433">${t}</text></g>`; }
+  function build(S) {
+    const svg = $("isv"), W = $("imain").clientWidth || 520, k = key(), ink = inkColor();
+    let d = "", h = "", H = 300;
+    const T = (x, y, t, a = "middle", fs = 18) => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="Baloo 2" font-weight="800" font-size="${fs}" fill="${ink}">${t}</text>`;
+    I.mv = null;
+    if (k === "1" || k === "2" && sameT(I.a, I.b)) {
+      const a = I.a, b = I.b, a0 = a % 10, b0 = b % 10, TT = Math.floor(a / 10) * 10, u = Math.max(2, Math.min(22, (W - 60) / (a + b0), 340 / b)), X = 40, Y = (a0 + b0) * u < 56 ? 58 : 34;
+      d += pattern("pb", X, Y, u, "#2f7de1") + pattern("pl", X, Y, u, "#8ec2f7") + pattern("pc", X, Y, u, "#20b486") + `<pattern id="ps" x="0" y="0" width="${u}" height="${u}" patternUnits="userSpaceOnUse"><rect x=".7" y=".7" width="${u - 1.4}" height="${u - 1.4}" rx="${Math.min(3, u * .15)}" fill="#ff8a3d"/></pattern>`;
+      h += `<rect class="hl" data-s="0" x="${X}" y="${Y}" width="${TT * u}" height="${TT * u}" fill="url(#pb)"/><rect class="hl" data-s="0" x="${X + TT * u}" y="${Y}" width="${a0 * u}" height="${TT * u}" fill="url(#pl)"/>`;
+      h += `<rect class="hl" data-s="1" x="${X + TT * u}" y="${Y + TT * u}" width="${a0 * u}" height="${b0 * u}" fill="url(#pc)"/>`;
+      h += `<g id="istrip" class="mv" style="transform:translate(${X}px,${Y + TT * u}px) rotate(0deg)"><rect class="hl" data-s="0" x="0" y="0" width="${TT * u}" height="${b0 * u}" fill="url(#ps)"/></g>`;
+      h += T(X + TT * u / 2, Y - 10, TT) + T(X + TT * u + a0 * u / 2, Y - 10, a0) + `<g class="lab" data-s="0">${T(X + a * u + b0 * u / 2 + (a0 * u + b0 * u < 56 ? 14 : 0), (a0 * u + b0 * u < 56 ? Y - 30 : Y - 10), "+" + b0)}</g>`;
+      h += T(X - 8, Y + TT * u / 2 + 6, TT, "end") + T(X - 8, Y + TT * u + b0 * u / 2 + 6, b0, "end");
+      h += pill(X + (a + b0) * u / 2, Y + TT * u / 2, S[0].v, "#2f7de1", 0, Math.max(16, Math.min(26, u * 1.3))) + pill(X + TT * u + a0 * u / 2, Y + TT * u + b0 * u / 2, S[1].v, "#20b486", 1, Math.min(20, Math.max(13, u * .9)));
+      H = Y + b * u + 16;
+      I.mv = { X, Y, u, a, b0, TT };
+    } else if (k === "2") {
+      const [a1, a0] = dg(I.a, 2), [b1, b0] = dg(I.b, 2), g = 6, u = Math.max(3, Math.min(10, (W - 70 - g) / I.a, (360 - g) / I.b)), X = 56, Y = 30;
+      const R = [[0, 0, a1 * 10, b1 * 10, 0, SC[0]], [1, 0, a0, b1 * 10, 1, SC[1]], [0, 1, a1 * 10, b0, 1, SC[1]], [1, 1, a0, b0, 2, SC[2]]];
+      const xs = [X, X + a1 * 10 * u + g], ys = [Y, Y + b1 * 10 * u + g];
+      R.forEach(([c, r, w, hh, si, col], n) => {
+        const x = xs[c], y = ys[r];
+        if (u >= 5) { d += pattern("q" + n, x, y, u, col); h += `<rect class="hl" data-s="${si}" x="${x}" y="${y}" width="${w * u}" height="${hh * u}" fill="url(#q${n})"/>`; }
+        else h += `<rect class="hl" data-s="${si}" x="${x}" y="${y}" width="${w * u}" height="${hh * u}" fill="${col}"/>`;
+        for (let q = 10; q < w; q += 10) h += `<line class="hl" data-s="${si}" x1="${x + q * u}" y1="${y}" x2="${x + q * u}" y2="${y + hh * u}" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`;
+        for (let q = 10; q < hh; q += 10) h += `<line class="hl" data-s="${si}" x1="${x}" y1="${y + q * u}" x2="${x + w * u}" y2="${y + q * u}" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`;
+      });
+      h += T(xs[0] + a1 * 5 * u, Y - 8, a1 * 10) + T(xs[1] + a0 * u / 2, Y - 8, a0) + T(X - 8, ys[0] + b1 * 5 * u + 6, b1 * 10, "end") + T(X - 8, ys[1] + b0 * u / 2 + 6, b0, "end");
+      R.forEach(([c, r, w, hh, si, col]) => h += pill(xs[c] + w * u / 2, ys[r] + hh * u / 2, w * hh, col, si, Math.max(13, Math.min(22, Math.min(w, hh) * u * .45))));
+      H = ys[1] + b0 * u + 16;
+    } else if (k === "3a") {
+      const [A, , B] = dg(I.a, 3), [D, , C] = dg(I.b, 3), X = 70, Y = 34, cw = [Math.min(230, W * .5), Math.min(130, W * .28)], rh = [150, 90], g = 6;
+      const cells = [[0, 0, `${A} × ${D}`, A * D, "百 × 百", 0], [1, 0, `${B} × ${D}`, B * D, "交叉", 1], [0, 1, `${A} × ${C}`, A * C, "交叉", 1], [1, 1, `${B} × ${C}`, B * C, "個 × 個", 2]];
+      const xs = [X, X + cw[0] + g], ys = [Y, Y + rh[0] + g];
+      cells.forEach(([c, r, t, v, lab, si]) => {
+        const x = xs[c], y = ys[r], w = cw[c], hh = rh[r];
+        h += `<rect class="hl" data-s="${si}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="8" fill="${SC[si]}" opacity=".9"/>`;
+        h += `<g class="hl" data-s="${si}"><text x="${x + w / 2}" y="${y + hh / 2 - 4}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#fff">${t} = ${v}</text><text x="${x + w / 2}" y="${y + hh / 2 + 20}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${lab}</text></g>`;
+      });
+      h += T(xs[0] + cw[0] / 2, Y - 10, A * 100) + T(xs[1] + cw[1] / 2, Y - 10, B) + T(X - 8, ys[0] + rh[0] / 2 + 6, D * 100, "end") + T(X - 8, ys[1] + rh[1] / 2 + 6, C, "end");
+      H = ys[1] + rh[1] + 14;
+    } else {
+      const A = dg(I.a, 3), B = dg(I.b, 3), cs = Math.max(58, Math.min(84, (W - 70) / 3.3)), X = 54, Y = 40;
+      A.forEach((v, c) => h += T(X + c * cs + cs / 2, Y - 12, v, "middle", 24));
+      B.forEach((v, r) => h += `<text x="${X - 14}" y="${Y + r * cs + cs / 2 + 8}" text-anchor="end" font-family="Baloo 2" font-weight="800" font-size="24" fill="${ink}" opacity="${k === "4" && r === 0 ? .35 : 1}">${v}</text>`);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+        const i = 2 - c, j = 2 - r, kk = i + j, x = X + c * cs, y = Y + r * cs;
+        h += `<g class="hl" data-s="${kk}"><rect x="${x + 3}" y="${y + 3}" width="${cs - 6}" height="${cs - 6}" rx="10" fill="${PCOL[kk]}"/><text x="${x + cs / 2}" y="${y + cs / 2 - 4}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${A[c]} × ${B[r]}</text><text x="${x + cs / 2}" y="${y + cs / 2 + 20}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="#fff">${A[c] * B[r]}</text></g>`;
       }
-    }]
+      const lx = X + 3 * cs + 14;
+      if (W - lx > 90) ["個位", "十位", "百位", "千位", "萬位"].forEach((t, kk) => h += `<g class="hl" data-s="${kk}"><rect x="${lx}" y="${Y + kk * 26}" width="14" height="14" rx="4" fill="${PCOL[kk]}"/><text x="${lx + 20}" y="${Y + kk * 26 + 12}" font-size="13" font-weight="700" fill="${ink}">步驟${"一二三四五"[kk]}・${t}</text></g>`);
+      H = Y + 3 * cs + 12;
+    }
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+    svg.innerHTML = `<defs>${d}</defs>${h}`;
+  }
+  function slotsHTML(S, s) {
+    const k = key(), done = i => i < s;
+    if (k === "1" || k === "2") { $("iSlots").innerHTML = ""; return; }
+    let cells = ["", "", "", "", "", ""];
+    if (k === "3a") {
+      const [hi, mid, lo] = [S[0].v, S[1].v, S[2].v], cy = Math.floor(mid / 100), H = done(1) && cy ? hi + cy : hi;
+      if (done(0)) { const t = String(H); cells[0] = t.length > 1 ? t[0] : ""; cells[1] = t[t.length - 1]; }
+      if (done(1)) { const t = p2(mid % 100); cells[2] = t[0]; cells[3] = t[1]; }
+      if (done(2)) { const t = p2(lo); cells[4] = t[0]; cells[5] = t[1]; }
+      $("iSlots").innerHTML = cells.map((c, i) => `<div class="slot${i % 2 === 0 && i ? " gap" : ""}${c && s - 1 === Math.floor(i / 2) ? " new" : ""}">${c}</div>`).join("") + `<span class="carry">高位｜中位｜低位</span>`;
+      return;
+    }
+    for (let i = 0; i < 5; i++) if (done(i)) { const st = S[i]; if (i < 4) cells[5 - i] = String(st.w); else { const t = String(st.w); cells[1] = t[t.length - 1]; cells[0] = t.length > 1 ? t[0] : ""; } }
+    const cur = s - 1, cin = cur >= 0 && cur < 4 ? S[cur].cout : 0;
+    $("iSlots").innerHTML = cells.map((c, i) => `<div class="slot${c && ((cur < 4 && 5 - cur === i) || (cur === 4 && i < 2)) ? " new" : ""}">${c}</div>`).join("") + (cur >= 0 && cur < 5 ? `<span class="carry">待進位：${cin || "無"}</span>` : "");
+  }
+  function update() {
+    const S = cfg().steps(I.a, I.b), n = S.length, s = I.step, cur = s - 1, fin = cur >= 0 && S[cur].fin;
+    root.querySelectorAll("[data-s]").forEach(el => {
+      if (el.closest("#iSub")) return;
+      const si = +el.dataset.s; let c;
+      if (s === 0) c = "idle"; else if (fin || si === cur) c = "cur"; else if (si < cur) c = "done"; else c = "dim";
+      el.classList.remove("idle", "cur", "done", "dim"); el.classList.add(c);
+    });
+    if (I.mv) { const { X, Y, u, a, b0, TT } = I.mv; $("istrip").style.transform = s >= 1 ? `translate(${X + (a + b0) * u}px,${Y}px) rotate(90deg)` : `translate(${X}px,${Y + TT * u}px) rotate(0deg)`; }
+    $("iSteps").innerHTML = S.map((st, i) => `<div class="st${i < s ? "" : " future"}${i === cur ? " now" : ""}"><span class="n" style="background:${st.k != null ? PCOL[st.k] : st.fin ? "#1d2433" : SC[i]}">${i + 1}</span><div><div class="f">${i < s ? st.f : st.q + " ?"}</div><div class="s">${i < s ? st.s : ""}</div></div></div>`).join("");
+    $("iTitle").textContent = `步驟卡：${I.a} × ${I.b}${key() === "4" ? `（= ${I.a} × ${p2(I.b).padStart(3, "0")}）` : ""}`;
+    slotsHTML(S, s);
+    $("iHint").textContent = s === 0 ? "按「下一步」開始，一步一步看。" : fin ? `答案：${I.a} × ${I.b} = ${I.a * I.b}` : "";
+    $("iNext").disabled = s >= n;
+  }
+  function render() { const S = cfg().steps(I.a, I.b); drawX(S); build(S); update(); }
+  function setQ(a, b) { I.a = a; I.b = b; I.step = 0; $("iA").value = a; $("iB").value = b; render(); }
+  function setLesson(L) {
+    I.L = L; const c = cfg();
+    $("iRule").textContent = c.rule;
+    [...$("iTabs").children].forEach((t, i) => t.classList.toggle("on", i + 1 === L));
+    $("iSub").style.display = L === 3 ? "" : "none";
+    [...$("iSub").children].forEach(b => b.classList.toggle("on", b.dataset.s === I.sub));
+    $("iPre").innerHTML = c.pre.map(([a, b]) => `<button type="button" data-a="${a}" data-b="${b}">${a} × ${b}</button>`).join("");
+    setQ(...c.pre[0]); newQ(); jreset();
+  }
+  $("iSub").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { I.sub = b.dataset.s; setLesson(3); } });
+  $("iPre").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setQ(+b.dataset.a, +b.dataset.b); });
+  function fromInputs() {
+    const a = parseInt($("iA").value, 10), b = parseInt($("iB").value, 10), c = cfg();
+    if (c.ok(a, b)) { $("iHint").textContent = ""; setQ(a, b); } else $("iHint").textContent = c.msg;
+  }
+  $("iA").addEventListener("change", fromInputs); $("iB").addEventListener("change", fromInputs);
+  $("iReset").onclick = () => { I.step = 0; update(); };
+  $("iNext").onclick = () => { I.step++; update(); };
+  $("iAll").onclick = () => { I.step = cfg().steps(I.a, I.b).length; update(); };
+  new ResizeObserver(() => { if (!root.hidden) { const S = cfg().steps(I.a, I.b); build(S); update(); } }).observe($("imain"));
+
+  /* 練習 */
+  const PR = ["全對！你算得又快又準。", "太厲害了，交叉相乘難不倒你！", "完全正確，印度數學你學會了！", "答對了！步驟清清楚楚。", "好棒，繼續保持這個速度！"];
+  function newQ() {
+    const c = cfg(), [a, b] = c.gen(), S = c.steps(a, b); I.P = { a, b, sub: I.sub, L: I.L };
+    $("iqQ").textContent = `${a} × ${b} = ?`;
+    $("iqFill").innerHTML = S.map((st, i) => `<label class="num"><span class="bsw" style="background:${st.k != null ? PCOL[st.k] : st.fin ? "#1d2433" : SC[i]};margin:0"></span>${st.q} <input inputmode="none" readonly data-v="${st.v}" aria-label="第 ${i + 1} 步"></label>`).join("");
+    $("iqMsg").textContent = "";
+  }
+  $("iqNew").onclick = newQ;
+  $("iqChk").onclick = () => {
+    const ins = [...$("iqFill").querySelectorAll("input")]; let ok = 0;
+    ins.forEach(i => { const g = i.value.trim() !== "" && +i.value === +i.dataset.v; i.className = g ? "ok" : "no"; ok += g; });
+    $("iqMsg").textContent = ok === ins.length ? PR[rnd(0, PR.length - 1)] + " 再出一題吧！" : `已經對了 ${ok} 格，很不錯！紅色的再想一想，或按「看動畫」。`;
+  };
+  $("iqShow").onclick = () => { if (!I.P) return; setQ(I.P.a, I.P.b); scrollTo({ top: 0, behavior: "smooth" }); };
+
+  /* 十題演練（正計時） */
+  const JK = "india.records.v1";
+  const jload = () => { try { return JSON.parse(localStorage.getItem(JK)) || []; } catch (e) { return []; } };
+  const jsave = r => { try { localStorage.setItem(JK, JSON.stringify(r)); } catch (e) { } };
+  const mmss = t => { t = Math.round(t); return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  let J = null, jtick = null;
+  const jN = () => +(root.querySelector("input[name=jN]:checked") || { value: 10 }).value;
+  const jkey = () => key() + ($("jSc").checked ? "s" : "q") + (jN() === 5 ? "5" : "");
+  function jhist() {
+    $("jTitle").textContent = `計時演練：${cfg().t}`;
+    const rs = jload().filter(r => r.k === jkey()).slice(-8).reverse(), full = rs.filter(r => r.s === (r.n || 10));
+    $("jBest").textContent = full.length ? `全對最快：${mmss(Math.min(...full.map(r => r.t)))}` : "";
+    if (!rs.length) { $("jHist").innerHTML = `<p class="say">還沒有紀錄。第一次演練就是最好的開始！</p>`; return; }
+    const mx = Math.max(...rs.map(r => r.t));
+    $("jHist").innerHTML = `<table><thead><tr><th>日期</th><th style="text-align:right">答對</th><th style="text-align:right">用時</th><th style="width:40%"></th></tr></thead><tbody>${rs.map(r => `<tr><td>${r.d}</td><td class="n">${r.s} / ${r.n || 10}</td><td class="n">${mmss(r.t)}</td><td><div class="hb" style="width:${Math.max(4, r.t / mx * 100)}%"></div></td></tr>`).join("")}</tbody></table>`;
+  }
+  function jreset() { clearInterval(jtick); J = null; $("jGrid").innerHTML = ""; $("jCheer").classList.remove("on"); $("jT").textContent = "00:00"; $("jProg").textContent = "按「開始演練」就會開始計時"; $("jDone").disabled = true; $("jGo").textContent = "開始演練"; jhist(); }
+  function jstart() {
+    const c = cfg(), sc = $("jSc").checked, seen = new Set(), items = []; let g = 0;
+    while (items.length < jN() && g++ < 500) { const [a, b] = c.gen(), k = a + "x" + b; if (seen.has(k) && g < 400) continue; seen.add(k); items.push({ a, b, S: c.steps(a, b) }); }
+    J = { items, k: jkey(), start: Date.now(), done: false };
+    $("jCheer").classList.remove("on");
+    $("jGrid").innerHTML = items.map((q, i) => {
+      const steps = sc ? q.S.filter(s => !s.fin).map((s, si) => `<label class="num" style="font-size:16px"><span class="bsw" style="background:${s.k != null ? PCOL[s.k] : SC[si]};margin:0"></span>${s.q} <input inputmode="none" readonly data-v="${s.v}" aria-label="第 ${i + 1} 題第 ${si + 1} 步"></label>`).join("") : "";
+      return `<div class="qc"><div class="qn">第 ${i + 1} 題</div><div class="qq">${q.a} × ${q.b}</div>${steps ? `<div class="fill">${steps}</div>` : ""}<div class="fill"><label class="num">答案 = <input inputmode="none" readonly class="fin" data-v="${q.a * q.b}" aria-label="第 ${i + 1} 題答案" style="width:120px"></label></div><div class="bfb"></div></div>`;
+    }).join("");
+    $("jDone").disabled = false; $("jGo").textContent = "重新出一頁";
+    clearInterval(jtick); jtick = setInterval(() => { $("jT").textContent = mmss((Date.now() - J.start) / 1000); }, 250);
+    jprog(); const f = $("jGrid").querySelector("input"); if (f) f.focus({ preventScroll: true });
+  }
+  function jprog() {
+    if (!J || J.done) return;
+    const n = [...$("jGrid").querySelectorAll(".fin")].filter(i => i.value.trim() !== "").length;
+    $("jProg").textContent = n === jN() ? `${n} 題都寫完了，檢查一下就可以交卷！` : n >= Math.ceil(jN() / 2) ? `已經寫完 ${n} 題，過一半了，加油！` : `已經寫完 ${n} / ${jN()} 題`;
+  }
+  $("jGrid").addEventListener("input", jprog);
+  $("jGrid").addEventListener("click", e => { const b = e.target.closest("button[data-look]"); if (b && J) { const q = J.items[+b.dataset.look]; setQ(q.a, q.b); scrollTo({ top: 0, behavior: "smooth" }); } });
+  function jfinish() {
+    if (!J || J.done) return; J.done = true; clearInterval(jtick);
+    const sec = (Date.now() - J.start) / 1000; $("jT").textContent = mmss(sec); let score = 0;
+    [...$("jGrid").querySelectorAll(".qc")].forEach((card, i) => {
+      let allOk = true;
+      card.querySelectorAll("input").forEach(x => { const g = x.value.trim() !== "" && +x.value === +x.dataset.v; x.className = (x.classList.contains("fin") ? "fin " : "") + (g ? "ok" : "no"); if (!g) allOk = false; });
+      const fin = card.querySelector(".fin"), right = fin.value.trim() !== "" && +fin.value === +fin.dataset.v;
+      if (right) score++; card.classList.add(right ? "right" : "wrong");
+      const q = J.items[i];
+      card.querySelector(".bfb").innerHTML = right ? (allOk ? "答對了！" : "答案對了，步驟再看一下") : `正確答案是 ${q.a * q.b}<button type="button" data-look="${i}">看動畫</button>`;
+    });
+    const all = jload(), prev = all.filter(r => r.k === J.k), last = prev[prev.length - 1], best = prev.filter(r => r.s === (r.n || 10)).map(r => r.t);
+    const now = new Date(), d = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    all.push({ k: J.k, d, s: score, n: jN(), t: Math.round(sec) }); jsave(all.slice(-400));
+    const head = score === jN() ? `${score} 題全對，太厲害了！` : score >= jN() * .8 ? `答對 ${score} 題，差一點點就全對，很棒！` : score >= jN() / 2 ? `答對 ${score} 題，你已經抓到方法了！` : `答對 ${score} 題，願意挑戰就很了不起！`;
+    let p1;
+    if (!last) p1 = `第一次演練，用了 ${mmss(sec)}。這就是你的起點，下次來超越自己！`;
+    else {
+      const dt = Math.round(last.t - sec), ds = score - last.s;
+      if (score === jN() && (!best.length || sec < Math.min(...best))) p1 = `新紀錄！這是你全對最快的一次，用了 ${mmss(sec)}。`;
+      else if (dt > 0 && ds >= 0) p1 = `比上次快了 ${dt} 秒${ds > 0 ? `，還多對了 ${ds} 題` : ""}，越來越熟練了！`;
+      else if (ds > 0) p1 = `比上次多對了 ${ds} 題，進步看得見！`;
+      else if (dt > 0) p1 = `比上次快了 ${dt} 秒！下次再穩一點點，一定能全對。`;
+      else p1 = `這次用了 ${mmss(sec)}。每多練一次，方法就在腦袋裡更清楚一點。`;
+    }
+    const p2t = score === jN() ? ($("jSc").checked ? "下次試試把「寫出每一步」取消，直接心算答案！" : "休息一下，或換下一課挑戰看看。") : "錯的題目按「看動畫」，看完再演練一次吧！";
+    $("jStar").textContent = score; $("jH").textContent = head; $("jP1").textContent = p1; $("jP2").textContent = p2t;
+    $("jCheer").classList.add("on"); $("jProg").textContent = `完成！答對 ${score} / ${jN()} 題`; $("jDone").disabled = true; jhist();
+    $("jCheer").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  $("jGo").onclick = jstart; $("jDone").onclick = jfinish; $("jSc").onchange = jreset; root.querySelectorAll("input[name=jN]").forEach(r => r.onchange = jreset);
+
+  // 書架路由：#india-1 … #india-4 是四課
+  MathViews.register('india', {
+    show: function (hash) {
+      const m = /^india-([1-4])$/.exec(hash || ''), L = m ? +m[1] : 1;
+      if (L !== I.L || !I.inited) { I.inited = 1; setLesson(L); }
+      else { const S = cfg().steps(I.a, I.b); build(S); update(); }
+    },
+    hide: function () { if (J && !J.done) jreset(); }
   });
 })();
 
@@ -2588,6 +3774,8 @@ body.playing { overflow: hidden; }
   var $ = function (id) { return document.getElementById(id); };
   // 「錯題練習」：不在單元選單裡，從錯題本進入；題目就是錯題本裡存的題目
   var REVIEW = { id: 'review', title: '錯題練習', grade: '二年級・乘法', tip: '回頭看看紅色題卡上的說明，再做一次。', pages: [{ id: 'p1', title: '錯題練習' }], zhuyin: true };
+  var BOOKS = MathShelf.books(mods, MathViews.ids()), CURB = null;   // 首頁書架：一本書 = 幾個單元或一個自訂畫面
+  function curMods() { return CURB && CURB.mods.length ? CURB.mods : mods; }
   var S = { mod: mods[0], page: mods[0].pages[0], qs: [], phase: 'ready', t0: 0, timer: null, elapsed: 0, cur: 0, replace: true, cfg: {}, R: null };
 
   function fmt(s) { return s.toFixed(1); }
@@ -2639,16 +3827,23 @@ body.playing { overflow: hidden; }
   /* ---------- 注音 ----------
    * 有 zhuyin 旗標的單元（乘法）預設開注音，標題列的「注音」鍵可以開關，選擇記在這台裝置。
    * 注音只標在主畫面、我的紀錄、錯題本；遊戲畫面不標。 */
-  function zyRoots() { return [document.querySelector('.wrap'), $('logOverlay'), $('nbOverlay')]; }
+  // 注音作用的範圍：練習畫面、紀錄／錯題本、書架、自訂畫面（SVG 內的字不標）
+  function zyRoots() {
+    var r = [document.querySelector('.wrap'), $('logOverlay'), $('nbOverlay'), $('shelf')];
+    MathViews.ids().forEach(function (id) { r.push(document.getElementById('v-' + id)); });
+    return r;
+  }
+  var WHERE = 'book';      // 目前畫面：book（練習書）、shelf（書架）、view（自訂畫面）
   function applyZy() {
-    var has = !!S.mod.zhuyin, want = has && Store.getPref('zhuyin') !== false;
-    $('btnZy').hidden = !has;
-    $('btnZy').setAttribute('aria-pressed', String(want));
+    var has = WHERE !== 'book' || !!S.mod.zhuyin, want = has && Store.getPref('zhuyin') !== false;
+    $('btnZy').hidden = !(WHERE === 'book' && S.mod.zhuyin);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zytoggle]'), function (b) { b.setAttribute('aria-pressed', String(want)); });
     document.body.classList.toggle('zy-on', want);
     if (want && !MathZhuyin.isOn()) MathZhuyin.enable(zyRoots());
     else if (!want && MathZhuyin.isOn()) MathZhuyin.disable();
   }
-  $('btnZy').addEventListener('click', function () {
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-zytoggle]')) return;
     Store.setPref('zhuyin', Store.getPref('zhuyin') === false);      // 目前關著就打開，開著就關掉
     applyZy();
   });
@@ -2720,9 +3915,10 @@ body.playing { overflow: hidden; }
   /* ---------- 畫面 ---------- */
   function renderUnits() {
     var nav = $('unitNav');
-    nav.hidden = mods.length < 2;
+    var cm = curMods();
+    nav.hidden = cm.length < 2;
     nav.innerHTML = '';
-    mods.forEach(function (m) {
+    cm.forEach(function (m) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'chip'; b.textContent = m.title;
       b.setAttribute('aria-pressed', String(m === S.mod));
@@ -2766,6 +3962,11 @@ body.playing { overflow: hidden; }
     $('btnBank').hidden = bank <= 0 || S.phase === 'running';
     $('bankTime').textContent = mmss(bank);
     $('btnLog').disabled = S.phase === 'running';
+    $('btnShelf').hidden = BOOKS.length < 2;
+    $('btnShelf').disabled = S.phase === 'running';
+    $('shelfStreak').textContent = $('streakLine').textContent;
+    $('shBank').hidden = bank <= 0;
+    $('shBank').textContent = '去玩遊戲 ' + mmss(bank);
     var hasNb = mods.some(function (m) { return m.mistakes; }), nb = Store.nbCount();     // 有單元會記錯題才顯示錯題本
     $('btnNb').hidden = !hasNb;
     $('btnNb').disabled = S.phase === 'running';
@@ -2810,6 +4011,8 @@ body.playing { overflow: hidden; }
       var inline = many && q.text.split('（　）').length - 1 === q.answers.length;
       li.className = 'q';
       var expr = inline ? q.text.split('（　）').join(INP.replace('class="ans"', 'class="ans inl"')) : q.text + (q.ask ? '' : ' =');
+      // 多步驟的題目（句子裡標了 ①②③，例如三位數減法的三步驟）：每一步自成一行，題幹「：」前面也單獨一行
+      if (inline && q.text.indexOf('①') >= 0) expr = expr.split(/(?<=：)|(?=[①②③]|答案)/).map(function (s) { return '<span class="ln">' + s + '</span>'; }).join('');
       li.innerHTML = '<span class="no">第 ' + (i + 1) + ' 題</span><span class="expr' + (q.ask ? ' ask' : '') + (inline ? ' inline' : '') + '">' + expr + '</span>' +
         (many && !inline ? '<span class="pairrow">' + INP + '<span class="times" aria-hidden="true">×</span>' + INP + '</span>' : (many ? '' : INP)) +
         (q.op === '+' ? MathTenFrame.render(q.a, q.b) : '') +      // 加法題：下面擺出被加數、加數的十格陣
@@ -3195,7 +4398,7 @@ body.playing { overflow: hidden; }
     var items = Store.nbList().filter(function (e) { return !S.revFilter || e.m === S.revFilter; });
     items.sort(function (a, b) { return b.n - a.n || (a.last < b.last ? -1 : 1); });
     items = items.slice(0, 10);
-    if (!items.length) { S.mod = mods[0]; S.page = mods[0].pages[0]; loadCfg(); newSet(); return; }    // 錯題本空了，回到一般練習
+    if (!items.length) { S.mod = curMods()[0]; S.page = S.mod.pages[0]; loadCfg(); newSet(); return; }    // 錯題本空了，回到一般練習
     for (var i = items.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = items[i]; items[i] = items[j]; items[j] = t; }
     S.revItems = items;
     S.qs = items.map(function (e) { return JSON.parse(JSON.stringify(e.q)); });
@@ -3335,8 +4538,41 @@ body.playing { overflow: hidden; }
     else if (e.key === 'Enter') { e.preventDefault(); pressNext(); }
   });
 
+  /* ---------- 首頁書架與路由 ----------
+   * 網址 # 決定畫面：空白 = 書架；#sub #add #mul = 一本練習書；#blocks、#india-1…4 = 自訂畫面。只有一本書時不顯示書架。 */
+  var wrapEl = document.querySelector('.wrap'), shownView = null;
+  function bookOf(h) { var id = h.replace(/-\d+$/, ''); return BOOKS.filter(function (b) { return b.id === id; })[0]; }
+  function route() {
+    var h = (location.hash || '').replace(/^#/, ''), b = BOOKS.length < 2 ? BOOKS[0] : bookOf(h);
+    if (shownView) { var pv = MathViews.get(shownView); if (pv && pv.hide) pv.hide(); document.getElementById('v-' + shownView).hidden = true; shownView = null; }
+    $('shelf').hidden = true; MathPad.hide();
+    if (!b) {                                 // 書架
+      stopTimer(); stopAuto(); CURB = null; wrapEl.hidden = true;
+      document.body.classList.remove('has-pad');
+      WHERE = 'shelf'; MathShelf.render($('sbooks'), BOOKS); $('shelf').hidden = false; renderTop(); applyZy();
+      document.title = '國小數學練習'; scrollTo(0, 0); return;
+    }
+    if (b.view) {                             // 自訂畫面
+      stopTimer(); stopAuto(); CURB = null; wrapEl.hidden = true;
+      document.body.classList.remove('has-pad');
+      var el = document.getElementById('v-' + b.view); el.hidden = false; shownView = b.view;
+      WHERE = 'view'; MathViews.get(b.view).show(h); MathPad.show(); applyZy(); scrollTo(0, 0); return;
+    }
+    wrapEl.hidden = false; WHERE = 'book';    // 練習書
+    if (CURB !== b) { CURB = b; S.mod = b.mods[0]; S.page = S.mod.pages[0]; loadCfg(); newSet(); scrollTo(0, 0); }
+    else renderAll();
+  }
+  $('btnShelf').addEventListener('click', function () { if (S.phase !== 'running') location.hash = ''; });
+  $('shBank').addEventListener('click', function () { $('btnBank').click(); });
+  $('shLog').addEventListener('click', function () { $('btnLog').click(); });
+  window.addEventListener('hashchange', route);
+  document.addEventListener('click', function (e) {          // 自訂畫面的「← 回書架」
+    var a = e.target.closest && e.target.closest('[data-back]');
+    if (a) { e.preventDefault(); location.hash = ''; }
+  });
   loadCfg();
   newSet();
+  route();
 })();
 
 </script>
